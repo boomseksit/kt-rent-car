@@ -1,5 +1,5 @@
 // ==========================================
-// ข้อมูลรถเช่าและข้อมูลตัวอย่างการจองเริ่มต้น
+// KT RENT CAR - Shared Data & Utilities
 // ==========================================
 
 /**
@@ -49,7 +49,7 @@ const now = new Date();
 const currentYear = now.getFullYear();
 const currentMonth = now.getMonth();
 
-// ข้อมูลการจองตัวอย่างในเดือนปัจจุบัน
+// ข้อมูลการจองตัวอย่าง (ใช้ในโหมดทดสอบเมื่อยังไม่ได้เชื่อม Google Sheets)
 const initialBookingsData = [
     {
         id: 'BK-101',
@@ -80,3 +80,63 @@ const engMonths = [
     'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
     'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
 ];
+
+/**
+ * แปลง YYYY-MM-DD เป็นวันที่ภาษาไทยแบบย่อ
+ * @param {string} dateStr
+ * @returns {string}
+ */
+function formatThaiDateShort(dateStr) {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-');
+    return `${parseInt(d, 10)} ${thaiMonths[parseInt(m, 10) - 1]} ${parseInt(y, 10) + 543}`;
+}
+
+/**
+ * คำนวณจำนวนวันเช่า (รวมวันรับและวันคืน)
+ * @param {string} startStr
+ * @param {string} endStr
+ * @returns {number}
+ */
+function calculateDays(startStr, endStr) {
+    const diffTime = Math.abs(new Date(endStr) - new Date(startStr));
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+}
+
+/**
+ * ป้องกัน XSS เมื่อนำข้อความจากผู้ใช้มาแสดงใน HTML
+ * @param {string} str
+ * @returns {string}
+ */
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+/**
+ * แสดง Toast แจ้งเตือนมุมขวาบน
+ * @param {string} message
+ * @param {'success'|'error'} type
+ */
+let toastTimer = null;
+function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast-box');
+    const icon = document.getElementById('toast-icon');
+    const msg = document.getElementById('toast-message');
+    if (!toast || !icon || !msg) return;
+
+    msg.textContent = message;
+    icon.className = type === 'success'
+        ? 'fa-solid fa-circle-check text-emerald-400 text-lg'
+        : 'fa-solid fa-circle-exclamation text-red-400 text-lg';
+
+    toast.classList.remove('-translate-y-10', 'opacity-0');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.add('-translate-y-10', 'opacity-0');
+    }, 3500);
+}
