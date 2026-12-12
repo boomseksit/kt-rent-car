@@ -41,7 +41,7 @@ KT-RENT-CAR/
 ## วิธีเชื่อมต่อ Google Sheets (ฟรี เพื่อซิงก์คิวข้ามเครื่อง)
 
 1. สร้างไฟล์ **Google Sheets** ใหม่ใน Google Drive ของคุณ
-2. เข้าเมนู **Extensions (ส่วนขยาย) > Apps Script**
+2. เข้าเมนู **Extensions (ส่วนขยาย) > Apps Script** จากในไฟล์ Google Sheets นั้นโดยตรง *(หากสร้างสคริปต์ที่ `script.google.com` โดยตรง ให้นำ Spreadsheet ID จาก URL มาใส่ในตัวแปร `SPREADSHEET_ID` ใน `Code.gs`)*
 3. ลบโค้ดเดิมทั้งหมด แล้วนำโค้ดจากไฟล์ [`docs/google-apps-script/Code.gs`](docs/google-apps-script/Code.gs) ไปวาง
 4. แก้ค่า `ADMIN_PIN` ใน `Code.gs` จาก `'1234'` เป็นรหัสผ่านหลังบ้านที่ต้องการ แล้วกดบันทึก (Save)
 5. กด **Deploy > New deployment**:

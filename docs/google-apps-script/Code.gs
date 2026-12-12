@@ -13,12 +13,29 @@
 
 const SHEET_NAME = 'Bookings';
 const ADMIN_PIN = '1234'; // <-- เปลี่ยนรหัสผ่านหลังบ้านตรงนี้ก่อน Deploy
+/**
+ * กรณีสร้างโปรเจกต์ที่ script.google.com โดยตรง (ไม่ได้เปิดผ่านเมนู Extensions > Apps Script ใน Google Sheets)
+ * ให้นำ ID จาก URL ของ Google Sheets (ส่วนที่อยู่ระหว่าง /d/ และ /edit) มาวางในเครื่องหมายคำพูดด้านล่าง
+ * ตัวอย่าง: '1AbCdEfGhIjKlMnOpQrStUvWxYz1234567890'
+ * หากสร้างจากในไฟล์ Google Sheets โดยตรง สามารถเว้นว่าง '' ไว้ได้
+ */
+const SPREADSHEET_ID = '';
 
 /**
  * เตรียมชีต Bookings และหัวตารางอัตโนมัติหากยังไม่มี
  */
 function getOrCreateSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetId = String(SPREADSHEET_ID || '').trim();
+  const ss = sheetId
+    ? SpreadsheetApp.openById(sheetId)
+    : SpreadsheetApp.getActiveSpreadsheet();
+
+  if (!ss) {
+    throw new Error(
+      'ไม่พบ Google Sheets (กรุณาเปิด Apps Script จากเมนู Extensions > Apps Script ในไฟล์ชีต หรือใส่ SPREADSHEET_ID ใน Code.gs แล้ว Deploy ใหม่)'
+    );
+  }
+
   let sheet = ss.getSheetByName(SHEET_NAME);
 
   if (!sheet) {
