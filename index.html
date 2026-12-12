@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KT Rent Car - ระบบเช็กคิวและจองรถเช่าออนไลน์</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Kanit & Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,500;0,700;0,800;1,700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="text-slate-100 antialiased pb-16 min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-red-950/40">
+
+    <!-- แถบเมนูด้านบน (Navbar) -->
+    <nav class="bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 border-b border-amber-500/30 shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('customer')">
+                <div class="w-10 h-10 bg-gradient-to-br from-red-600 to-amber-500 rounded-xl flex items-center justify-center text-white shadow-md shadow-red-900/50 border border-amber-300/40">
+                    <i class="fa-solid fa-car-side text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-200 leading-none">
+                        KT RENT CAR
+                    </h1>
+                    <p class="text-[11px] text-amber-200/80 tracking-wider mt-0.5">DRIVE YOUR WAY • เช็กคิวรถว่างออนไลน์</p>
+                </div>
+            </div>
+
+            <!-- ปุ่มสลับมุมมองระหว่าง ลูกค้า กับ เจ้าของร้าน (Admin) -->
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-700">
+                <button id="btn-tab-customer" onclick="switchTab('customer')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-gradient-to-r from-red-600 to-red-700 text-white shadow-sm">
+                    <i class="fa-regular fa-calendar-days mr-1"></i> ตารางคิวรถ
+                </button>
+                <button id="btn-tab-admin" onclick="switchTab('admin')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-clipboard-list"></i> หลังบ้าน
+                    <span id="booking-badge" class="bg-amber-500 text-slate-950 font-bold text-xs px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- ส่วนที่ 1: หน้าแสดงปฏิทินตารางรถเช่า -->
+    <!-- ========================================== -->
+    <main id="view-customer" class="max-w-5xl mx-auto px-3 sm:px-6 pt-6">
+
+        <!-- แถบเลือกยี่ห้อรถ & รุ่นรถ -->
+        <div class="mb-6 bg-slate-900/80 p-4 rounded-2xl border border-amber-500/20 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <span class="text-sm font-semibold text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-car"></i> 1. เลือกรุ่นรถที่ต้องการเช็กคิว:
+                </span>
+                <span class="text-xs text-slate-400">คลิกเลือกรถเพื่อดูตารางปฏิทินรายเดือน</span>
+            </div>
+
+            <!-- ปุ่มเลือกรุ่นรถ -->
+            <div id="car-selector-tabs" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                <!-- ปุ่มรถจะถูกสร้างด้วย JavaScript -->
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- การ์ดโปสเตอร์ปฏิทินตารางรถเช่า -->
+        <!-- ========================================== -->
+        <div class="rounded-3xl overflow-hidden border-2 border-amber-400/80 shadow-[0_0_40px_rgba(220,38,38,0.25)] bg-gradient-to-br from-red-950 via-slate-950 to-amber-950">
+
+            <!-- ส่วนหัวโปสเตอร์: รูปภาพรถ + ชื่อรุ่น + เดือน/ปี -->
+            <div class="relative p-5 sm:p-7 bg-gradient-to-r from-red-900/90 via-slate-900/95 to-red-950/90 border-b-2 border-amber-400/60">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+
+                    <!-- ฝั่งซ้าย: รูปรถและป้ายชื่อรุ่น -->
+                    <div class="md:col-span-6 flex flex-col items-center md:items-start">
+                        <div class="w-full max-w-sm rounded-2xl overflow-hidden border border-amber-400/40 shadow-lg bg-slate-900 mb-3 relative">
+                            <img id="poster-car-image" src="" alt="Car Image" class="w-full h-44 sm:h-48 object-cover">
+                            <div class="absolute top-2.5 right-2.5 bg-slate-950/85 backdrop-blur-sm text-amber-400 text-xs font-bold px-3 py-1 rounded-full border border-amber-400/40">
+                                วันละ <span id="poster-car-price" class="text-white text-sm">฿1,200</span>
+                            </div>
+                        </div>
+                        <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-2 border-amber-400 px-5 py-1.5 rounded-xl shadow-lg transform -skew-x-6">
+                            <h2 id="poster-car-name" class="font-display font-extrabold italic text-xl sm:text-2xl text-white tracking-wide transform skew-x-6">
+                                Mitsubishi Xpander 2021
+                            </h2>
+                        </div>
+                    </div>
+
+                    <!-- ฝั่งขวา: โลโก้ร้าน + ตัวเลือกเดือน/ปี -->
+                    <div class="md:col-span-6 flex flex-col items-center md:items-end justify-between text-center md:text-right">
+                        <div class="hidden md:block mb-4">
+                            <div class="font-display font-extrabold italic text-3xl lg:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-200 drop-shadow">
+                                KT RENT CAR
+                            </div>
+                            <div class="text-xs text-amber-300 tracking-[0.2em] font-semibold">DRIVE YOUR WAY</div>
+                            <div class="flex items-center justify-end gap-3 mt-2 text-[11px] text-slate-300">
+                                <span><i class="fa-solid fa-shield-halved text-amber-400 mr-1"></i>Safe &amp; Reliable</span>
+                                <span><i class="fa-solid fa-headset text-amber-400 mr-1"></i>24/7 Support</span>
+                            </div>
+                        </div>
+
+                        <!-- กล่องแสดงเดือนและปุ่มเลื่อนเดือน -->
+                        <div class="w-full sm:w-auto bg-slate-950/90 border-2 border-amber-400 rounded-2xl p-3 sm:px-5 shadow-xl">
+                            <div class="flex items-center justify-between gap-4">
+                                <button onclick="changeMonth(-1)" aria-label="เดือนก่อนหน้า" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-400 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <div class="text-center">
+                                    <div id="poster-month-th" class="font-display font-extrabold italic text-2xl sm:text-3xl text-white leading-none">
+                                        ธันวาคม <span class="text-amber-400">2569</span>
+                                    </div>
+                                    <div id="poster-month-en" class="text-xs font-bold tracking-[0.25em] text-amber-200/80 uppercase mt-1">
+                                        DECEMBER 2026
+                                    </div>
+                                </div>
+                                <button onclick="changeMonth(1)" aria-label="เดือนถัดไป" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-400 flex items-center justify-center transition-colors">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- คำแนะนำการกดจอง -->
+            <div class="bg-amber-500/15 border-b border-amber-400/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                <div class="flex items-center gap-2 text-amber-200 font-medium">
+                    <i class="fa-solid fa-hand-pointer text-amber-400 animate-bounce"></i>
+                    <span>คลิกที่ <strong>ช่องวันที่ว่าง (สีขาว)</strong> เพื่อเลือกวันรับ-คืนรถ และกรอกเบอร์โทรจองได้ทันที</span>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                    <span class="flex items-center gap-1.5 text-white"><span class="w-3.5 h-3.5 bg-white border border-slate-400 rounded inline-block"></span> ว่าง (กดจองได้)</span>
+                    <span class="flex items-center gap-1.5 text-red-300"><span class="px-1.5 py-0.5 bg-red-600 text-white text-[10px] font-bold rounded">จองแล้ว</span> ติดคิวเช่า</span>
+                </div>
+            </div>
+
+            <!-- ตารางปฏิทิน 7 วัน (อาทิตย์ - เสาร์) -->
+            <div class="p-2 sm:p-4 bg-slate-950/60">
+                <div class="rounded-2xl overflow-hidden border-2 border-amber-400 bg-white shadow-2xl">
+                    <div class="grid grid-cols-7 text-center font-display font-bold text-xs sm:text-base text-white border-b-2 border-slate-800">
+                        <div class="bg-red-600 py-2.5 sm:py-3 border-r border-slate-700">อาทิตย์</div>
+                        <div class="bg-neutral-900 py-2.5 sm:py-3 border-r border-slate-700">จันทร์</div>
+                        <div class="bg-neutral-900 py-2.5 sm:py-3 border-r border-slate-700">อังคาร</div>
+                        <div class="bg-neutral-900 py-2.5 sm:py-3 border-r border-slate-700">พุธ</div>
+                        <div class="bg-neutral-900 py-2.5 sm:py-3 border-r border-slate-700">พฤหัสบดี</div>
+                        <div class="bg-neutral-900 py-2.5 sm:py-3 border-r border-slate-700">ศุกร์</div>
+                        <div class="bg-blue-700 py-2.5 sm:py-3">เสาร์</div>
+                    </div>
+
+                    <div id="poster-calendar-grid" class="grid grid-cols-7 bg-slate-200 gap-[1.5px]">
+                        <!-- ช่องวันที่จะถูกสร้างด้วย JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- แถบด้านล่างโปสเตอร์: เบอร์โทรติดต่อร้าน -->
+            <div class="p-4 sm:px-7 bg-gradient-to-r from-red-950 via-slate-950 to-red-950 border-t border-amber-400/40 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-center gap-3 bg-slate-950/90 border border-amber-400/60 px-4 py-2 rounded-full text-xs sm:text-sm">
+                    <a href="tel:0842498598" class="flex items-center gap-1.5 text-white hover:text-amber-300 font-semibold">
+                        <span class="w-6 h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs"><i class="fa-solid fa-phone"></i></span>
+                        084-249-8598 | แก้วตา
+                    </a>
+                    <span class="text-amber-500 hidden sm:inline">|</span>
+                    <a href="tel:0842495876" class="flex items-center gap-1.5 text-white hover:text-amber-300 font-semibold">
+                        <span class="w-6 h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs"><i class="fa-solid fa-phone"></i></span>
+                        084-249-5876 | ไอซ์
+                    </a>
+                </div>
+                <div class="font-display italic font-bold text-amber-300 text-base sm:text-lg tracking-wide">
+                    Rent Easy, Drive Happy
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- แถบสรุปการเลือกวันด้านล่างจอ -->
+    <!-- ========================================== -->
+    <div id="floating-booking-bar" class="fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur-md border-t-2 border-amber-400 p-3 sm:p-4 z-30 transform translate-y-full transition-transform duration-300 shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-sm w-full sm:w-auto justify-between sm:justify-start">
+                <div>
+                    <span class="text-slate-400 text-xs block">วันที่คุณเลือกจอง:</span>
+                    <span id="bar-date-range" class="font-bold text-amber-300 text-sm sm:text-base">-</span>
+                </div>
+                <div class="bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700 text-right">
+                    <span class="text-slate-400 text-[11px] block">รวม <span id="bar-days">0</span> วัน</span>
+                    <span id="bar-total-price" class="font-bold text-white text-base">฿0</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <button onclick="clearDateSelection()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-medium transition-colors">
+                    ล้างวันที่
+                </button>
+                <button onclick="openConfirmModal()" class="flex-1 sm:flex-initial bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 text-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-circle"></i> กรอกเบอร์โทรเพื่อจองคิว
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- หน้าต่าง Modal: กรอกชื่อ & เบอร์โทรยืนยันการจอง -->
+    <!-- ========================================== -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden text-slate-100">
+            <div class="px-5 py-4 bg-gradient-to-r from-red-950 to-slate-900 border-b border-amber-400/30 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-check"></i> ยืนยันการจองคิวรถ
+                </h3>
+                <button onclick="closeConfirmModal()" aria-label="ปิดหน้าต่าง" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitBooking(event)" class="p-5 space-y-4">
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">รุ่นรถ:</span>
+                        <span id="modal-car-name" class="font-bold text-white">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">วันรับ - คืนรถ:</span>
+                        <span id="modal-date-range" class="font-semibold text-amber-300">-</span>
+                    </div>
+                    <div class="border-t border-slate-800 pt-2 flex justify-between items-center">
+                        <span class="text-slate-400">ยอดค่าเช่ารวม (<span id="modal-days">0</span> วัน):</span>
+                        <span id="modal-total-price" class="font-bold text-lg text-emerald-400">฿0</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="customer-name" class="block text-xs font-medium text-slate-300 mb-1">ชื่อ-นามสกุล หรือ ชื่อเล่น <span class="text-red-400">*</span></label>
+                    <input type="text" id="customer-name" required placeholder="เช่น คุณบอย" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div>
+                    <label for="customer-phone" class="block text-xs font-medium text-slate-300 mb-1">เบอร์โทรศัพท์ติดต่อ <span class="text-red-400">*</span></label>
+                    <input type="tel" id="customer-phone" required pattern="[0-9]{9,10}" placeholder="เช่น 0812345678" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-red-900/40 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-stamp"></i> ยืนยันจองคิว (ติดป้ายจองทันที)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- ส่วนที่ 2: หน้าหลังบ้านสำหรับเจ้าของร้าน (Admin View) -->
+    <!-- ========================================== -->
+    <main id="view-admin" class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-white">จัดการคิวจองรถ (หลังบ้าน)</h2>
+                <p class="text-sm text-slate-400">รายการจองทั้งหมดจะไปแสดงป้าย "จองแล้ว Booked" บนตารางปฏิทินอัตโนมัติ</p>
+            </div>
+            <button onclick="switchTab('customer')" class="self-start sm:self-auto bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 px-4 py-2 rounded-xl text-sm transition-colors">
+                <i class="fa-regular fa-calendar-days mr-1"></i> กลับไปดูหน้าตารางปฏิทิน
+            </button>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-950 border-b border-slate-800 text-xs uppercase text-amber-400 font-semibold">
+                            <th class="py-3.5 px-4">รุ่นรถ</th>
+                            <th class="py-3.5 px-4">วันที่จอง</th>
+                            <th class="py-3.5 px-4">ลูกค้า</th>
+                            <th class="py-3.5 px-4">เบอร์โทร</th>
+                            <th class="py-3.5 px-4">สถานะ</th>
+                            <th class="py-3.5 px-4 text-right">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-booking-list" class="divide-y divide-slate-800 text-sm">
+                        <!-- รายการจองจะถูกสร้างด้วย JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- กล่องแจ้งเตือนมุมจอ (Toast) -->
+    <div id="toast-box" class="fixed top-20 right-5 z-50 transform -translate-y-10 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-amber-400/60 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 text-sm">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+            <span id="toast-message">ข้อความแจ้งเตือน</span>
+        </div>
+    </div>
+
+    <!-- Application Scripts -->
+    <script defer src="assets/js/data.js"></script>
+    <script defer src="assets/js/app.js"></script>
+</body>
+</html>
