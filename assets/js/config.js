@@ -13,7 +13,7 @@ const APP_CONFIG = {
      * รหัส PIN เริ่มต้นสำหรับโหมดทดสอบ (เมื่อยังไม่ได้เชื่อม Google Apps Script)
      * หากเชื่อม Google Apps Script แล้ว ระบบจะตรวจสอบรหัสจากตัวแปร ADMIN_PIN ใน Code.gs แทน
      */
-    DEMO_ADMIN_PIN: '1234',
+    DEMO_ADMIN_PIN: '11111111',
 
     /**
      * ชื่อ key สำหรับเก็บข้อมูลใน localStorage (โหมดทดสอบ)
