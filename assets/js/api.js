@@ -9,7 +9,14 @@ const BookingAPI = (() => {
     }
 
     function getApiUrl() {
-        return APP_CONFIG.APPS_SCRIPT_URL.trim();
+        const url = APP_CONFIG.APPS_SCRIPT_URL.trim();
+        if (url.includes('/macros/library/')) {
+            throw new Error('ลิงก์ใน config.js เป็นลิงก์ Library กรุณา Deploy เป็น "Web app" แล้วใช้ลิงก์ที่ลงท้ายด้วย /exec');
+        }
+        if (!url.endsWith('/exec')) {
+            throw new Error('ลิงก์ Web App URL ใน config.js ต้องลงท้ายด้วย /exec');
+        }
+        return url;
     }
 
     // ---------- LocalStorage Fallback (โหมดทดสอบ) ----------
