@@ -38,15 +38,30 @@ const BookingAPI = (() => {
         localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_KEY, JSON.stringify(list));
     }
 
+    function wrapFetchError(err) {
+        if (err && err.message === 'Failed to fetch') {
+            if (window.location.protocol === 'file:') {
+                return new Error('เปิดไฟล์แบบ file:/// โดยตรงอาจถูกเบราว์เซอร์บล็อก CORS กรุณาเปิดผ่าน Local Server (เช่น Live Server) หรือ GitHub Pages');
+            }
+            return new Error('เชื่อมต่อ Google Apps Script ไม่สำเร็จ (ตรวจสอบ URL หรือลองกด Ctrl+F5 ล้าง Cache)');
+        }
+        return err;
+    }
+
     // ---------- Google Apps Script HTTP Helpers ----------
     async function postToAppsScript(payload) {
-        const res = await fetch(getApiUrl(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'text/plain;charset=utf-8'
-            },
-            body: JSON.stringify(payload)
-        });
+        let res;
+        try {
+            res = await fetch(getApiUrl(), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/plain;charset=utf-8'
+                },
+                body: JSON.stringify(payload)
+            });
+        } catch (err) {
+            throw wrapFetchError(err);
+        }
 
         if (!res.ok) {
             throw new Error(`เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (HTTP ${res.status})`);
@@ -71,7 +86,12 @@ const BookingAPI = (() => {
             }));
         }
 
-        const res = await fetch(getApiUrl(), { method: 'GET' });
+        let res;
+        try {
+            res = await fetch(getApiUrl(), { method: 'GET' });
+        } catch (err) {
+            throw wrapFetchError(err);
+        }
         if (!res.ok) {
             throw new Error(`โหลดข้อมูลคิวรถไม่สำเร็จ (HTTP ${res.status})`);
         }
