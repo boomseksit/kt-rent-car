@@ -13,35 +13,43 @@ function formatDateYMD(year, monthZeroIndexed, day) {
     return `${year}-${String(monthZeroIndexed + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-// รายการรถเช่าในร้าน
-const carsData = [
+// ข้อมูลรถเริ่มต้น (ใช้เป็นค่าเริ่มต้นในโหมดทดสอบ หรือขณะรอโหลดข้อมูล)
+const defaultCarsData = [
     {
-        id: 'car-xpander',
+        car_id: 'car-xpander',
         brand: 'Mitsubishi',
-        name: 'Mitsubishi Xpander 2021',
-        pricePerDay: 1300,
-        image: 'https://placehold.co/600x360/f8fafc/0f172a?text=Mitsubishi+Xpander+2021'
+        model_name: 'Mitsubishi Xpander 2021',
+        plate_number: 'กข 1234',
+        price_per_day: 1300,
+        image_url: 'https://placehold.co/600x360/f8fafc/0f172a?text=Mitsubishi+Xpander+2021',
+        status: 'พร้อมให้เช่า'
     },
     {
-        id: 'car-yaris',
+        car_id: 'car-yaris',
         brand: 'Toyota',
-        name: 'Toyota Yaris Ativ 2024',
-        pricePerDay: 900,
-        image: 'https://placehold.co/600x360/e2e8f0/0f172a?text=Toyota+Yaris+Ativ+2024'
+        model_name: 'Toyota Yaris Ativ 2024',
+        plate_number: 'ขค 5678',
+        price_per_day: 900,
+        image_url: 'https://placehold.co/600x360/e2e8f0/0f172a?text=Toyota+Yaris+Ativ+2024',
+        status: 'พร้อมให้เช่า'
     },
     {
-        id: 'car-city',
+        car_id: 'car-city',
         brand: 'Honda',
-        name: 'Honda City Hatchback RS',
-        pricePerDay: 1000,
-        image: 'https://placehold.co/600x360/dbeafe/1e3a8a?text=Honda+City+RS'
+        model_name: 'Honda City Hatchback RS',
+        plate_number: 'คง 9012',
+        price_per_day: 1000,
+        image_url: 'https://placehold.co/600x360/dbeafe/1e3a8a?text=Honda+City+RS',
+        status: 'พร้อมให้เช่า'
     },
     {
-        id: 'car-fortuner',
+        car_id: 'car-fortuner',
         brand: 'Toyota',
-        name: 'Toyota Fortuner Leader',
-        pricePerDay: 2200,
-        image: 'https://placehold.co/600x360/fef3c7/78350f?text=Toyota+Fortuner'
+        model_name: 'Toyota Fortuner Leader',
+        plate_number: 'งจ 3456',
+        price_per_day: 2200,
+        image_url: 'https://placehold.co/600x360/fef3c7/78350f?text=Toyota+Fortuner',
+        status: 'พร้อมให้เช่า'
     }
 ];
 
@@ -49,25 +57,31 @@ const now = new Date();
 const currentYear = now.getFullYear();
 const currentMonth = now.getMonth();
 
-// ข้อมูลการจองตัวอย่าง (ใช้ในโหมดทดสอบเมื่อยังไม่ได้เชื่อม Google Sheets)
+// ข้อมูลการจองตัวอย่าง (ใช้เฉพาะในโหมดทดสอบ localStorage)
 const initialBookingsData = [
     {
-        id: 'BK-101',
-        carId: 'car-xpander',
-        customerName: 'คุณวิชัย (จองเต็มช่วงสิ้นเดือน)',
-        customerPhone: '0891234567',
-        startDate: formatDateYMD(currentYear, currentMonth, 26),
-        endDate: formatDateYMD(currentYear, currentMonth, 31),
-        status: 'ยืนยันคิวแล้ว'
+        booking_id: 'BK-1001',
+        car_id: 'car-xpander',
+        customer_name: 'คุณวิชัย (จองเต็มช่วงสิ้นเดือน)',
+        customer_phone: '0891234567',
+        start_date: formatDateYMD(currentYear, currentMonth, 26),
+        end_date: formatDateYMD(currentYear, currentMonth, 31),
+        total_days: 6,
+        total_price: 7800,
+        status: 'Confirmed',
+        created_at: formatDateYMD(currentYear, currentMonth, now.getDate()) + ' 10:00:00'
     },
     {
-        id: 'BK-102',
-        carId: 'car-yaris',
-        customerName: 'คุณพลอย',
-        customerPhone: '0869876543',
-        startDate: formatDateYMD(currentYear, currentMonth, 15),
-        endDate: formatDateYMD(currentYear, currentMonth, 17),
-        status: 'ยืนยันคิวแล้ว'
+        booking_id: 'BK-1002',
+        car_id: 'car-yaris',
+        customer_name: 'คุณพลอย',
+        customer_phone: '0869876543',
+        start_date: formatDateYMD(currentYear, currentMonth, 15),
+        end_date: formatDateYMD(currentYear, currentMonth, 17),
+        total_days: 3,
+        total_price: 2700,
+        status: 'Pending',
+        created_at: formatDateYMD(currentYear, currentMonth, now.getDate()) + ' 11:30:00'
     }
 ];
 
@@ -99,8 +113,9 @@ function formatThaiDateShort(dateStr) {
  * @returns {number}
  */
 function calculateDays(startStr, endStr) {
-    const diffTime = Math.abs(new Date(endStr) - new Date(startStr));
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    const s = new Date(startStr + 'T00:00:00Z');
+    const e = new Date(endStr + 'T00:00:00Z');
+    return Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 }
 
 /**
@@ -118,10 +133,29 @@ function escapeHtml(str) {
 }
 
 /**
- * แสดง Toast แจ้งเตือนมุมขวาบน
- * @param {string} message
- * @param {'success'|'error'} type
+ * แปลงสถานะคิวเป็นป้ายภาษาไทย
+ * @param {string} status
+ * @returns {{label: string, badgeClass: string}}
  */
+function getBookingStatusMeta(status) {
+    if (status === 'Confirmed') {
+        return {
+            label: 'Confirmed • ยืนยันคิวแล้ว',
+            badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+        };
+    }
+    if (status === 'Cancelled') {
+        return {
+            label: 'Cancelled • ยกเลิกแล้ว',
+            badgeClass: 'bg-slate-700/60 text-slate-400 border border-slate-600'
+        };
+    }
+    return {
+        label: 'Pending • รอยืนยัน/มัดจำ',
+        badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+    };
+}
+
 let toastTimer = null;
 function showToast(message, type = 'success') {
     const toast = document.getElementById('toast-box');

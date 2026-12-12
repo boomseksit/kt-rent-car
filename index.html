@@ -34,7 +34,7 @@
                 <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-700">
                     <i class="fa-solid fa-rotate fa-spin text-amber-400"></i> กำลังเช็กคิว...
                 </span>
-                <button onclick="loadBookings(true)" title="รีเฟรชตารางคิว" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 transition-colors flex items-center gap-1.5">
+                <button onclick="loadPublicData(true)" title="รีเฟรชตารางคิว" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 transition-colors flex items-center gap-1.5">
                     <i class="fa-solid fa-rotate-right"></i>
                     <span class="hidden sm:inline">รีเฟรชคิว</span>
                 </button>
@@ -122,9 +122,10 @@
                     <i class="fa-solid fa-hand-pointer text-amber-400 animate-bounce"></i>
                     <span>คลิกที่ <strong>ช่องวันที่ว่าง (สีขาว)</strong> เพื่อเลือกวันรับ-คืนรถ และกรอกเบอร์โทรจองได้ทันที</span>
                 </div>
-                <div class="flex items-center gap-3 text-xs">
+                <div class="flex items-center gap-3 text-xs flex-wrap">
                     <span class="flex items-center gap-1.5 text-white"><span class="w-3.5 h-3.5 bg-white border border-slate-400 rounded inline-block"></span> ว่าง (กดจองได้)</span>
-                    <span class="flex items-center gap-1.5 text-red-300"><span class="px-1.5 py-0.5 bg-red-600 text-white text-[10px] font-bold rounded">จองแล้ว</span> ติดคิวเช่า</span>
+                    <span class="flex items-center gap-1.5 text-amber-300"><span class="px-1.5 py-0.5 bg-amber-500 text-slate-950 text-[10px] font-bold rounded">รอยืนยัน</span> ล็อกคิวชั่วคราว</span>
+                    <span class="flex items-center gap-1.5 text-red-300"><span class="px-1.5 py-0.5 bg-red-600 text-white text-[10px] font-bold rounded">จองแล้ว</span> ยืนยันแล้ว</span>
                 </div>
             </div>
 

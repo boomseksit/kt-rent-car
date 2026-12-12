@@ -1,74 +1,54 @@
 # KT Rent Car - ระบบเช็กคิวและจองรถเช่าออนไลน์
 
-เว็บแอปพลิเคชันสำหรับเช็กคิวรถเช่ารายเดือนแบบปฏิทินโปสเตอร์ แยกหน้าสำหรับ **ลูกค้า (Frontend)** และ **เจ้าของร้าน (Admin)** ออกจากกันอย่างชัดเจน พร้อมรองรับการเชื่อมต่อ **Google Sheets (ผ่าน Google Apps Script)** ฟรีเพื่อซิงก์คิวข้ามเครื่อง
+เว็บแอปพลิเคชันเช็กคิวรถเช่ารายเดือน แยกหน้าสำหรับ **ลูกค้า (`index.html`)** และ **เจ้าของร้าน (`admin.html`)** เชื่อมต่อ **Google Sheets + Google Apps Script** พร้อมฐานข้อมูล 3 ตาราง, ป้องกันจองซ้อนฝั่ง Server, สถานะ 3 ระดับ, จัดการรถ (CRUD) และแจ้งเตือนผ่าน Telegram / LINE
 
-## โครงสร้างโปรเจกต์
+## โครงสร้างฐานข้อมูล (Google Sheets 3 ตารางหลัก)
+
+ระบบใน [`docs/google-apps-script/Code.gs`](docs/google-apps-script/Code.gs) จะสร้างทั้ง 3 ชีตให้อัตโนมัติเมื่อมีการเรียกใช้งานครั้งแรก:
+
+1. **`Cars`**: `car_id`, `brand`, `model_name`, `plate_number`, `price_per_day`, `image_url`, `status` (`พร้อมให้เช่า` / `ส่งซ่อม`)
+2. **`Bookings`**: `booking_id`, `car_id`, `customer_name`, `customer_phone`, `start_date`, `end_date`, `total_days`, `total_price`, `status` (`Pending` / `Confirmed` / `Cancelled`), `created_at`
+3. **`Admins`**: `username`, `password`, `display_name`, `role` (บัญชีเริ่มต้น: `admin` / `11111111`)
+
+## ฟีเจอร์หลัก
+
+- **ป้องกันคิวซ้อนฝั่ง Server**: ใช้ `LockService` และตรวจสอบช่วงวันทับซ้อนกับคิวที่สถานะเป็น `Pending` หรือ `Confirmed`
+- **สถานะคิว 3 ระดับ**:
+  - `Pending`: ล็อกวันชั่วคราวทันทีเมื่อลูกค้ากรอกจอง (ป้าย "รอยืนยัน / Pending")
+  - `Confirmed`: แอดมินยืนยันแล้ว (ป้าย "จองแล้ว / Booked")
+  - `Cancelled`: ยกเลิกคิวและคืนสถานะวันนั้นให้กลับมาว่างอัตโนมัติ
+- **ระบบหลังบ้าน (`admin.html`)**:
+  - ล็อกอินด้วย `Username` และ `Password` จากชีต `Admins`
+  - **จัดการคิวจอง**: ค้นหาจากชื่อ/เบอร์โทร/รหัสจอง, กรองตามรุ่นรถและสถานะ, ยืนยัน/ยกเลิก/ลบ และ **ล็อกคิวหน้าร้าน / ปิดคิวซ่อมบำรุง (Manual Block)**
+  - **จัดการรถยนต์ (CRUD Cars)**: เพิ่มรถใหม่, แก้ไขราคา/ทะเบียน/รูปภาพ, สลับสถานะ `พร้อมให้เช่า` / `ส่งซ่อม`
+- **แจ้งเตือนอัตโนมัติ**: รองรับ **Telegram Bot** และ **LINE Messaging API** เมื่อมีลูกค้าจองคิวใหม่
+
+## โครงสร้างไฟล์
 
 ```text
 KT-RENT-CAR/
-├── .github/
-│   └── workflows/
-│       └── deploy-pages.yml         # GitHub Actions สำหรับ deploy ขึ้น GitHub Pages
+├── .github/workflows/deploy-pages.yml
 ├── assets/
-│   ├── css/
-│   │   └── styles.css               # สไตล์เพิ่มเติมของหน้าเว็บ
-│   ├── images/                      # โฟลเดอร์เก็บรูปภาพรถเช่า
+│   ├── css/styles.css
+│   ├── images/.gitkeep
 │   └── js/
-│       ├── config.js                # ตั้งค่า Web App URL ของ Google Apps Script
-│       ├── data.js                  # ข้อมูลรุ่นรถ ราคา และฟังก์ชันกลาง
-│       ├── api.js                   # ตัวกลางเชื่อมต่อ Google Apps Script + โหมดทดสอบ localStorage
-│       ├── customer.js              # ลอจิกหน้าบ้านสำหรับลูกค้า
-│       └── admin.js                 # ลอจิกหน้าหลังบ้านสำหรับเจ้าของร้าน
-├── docs/
-│   └── google-apps-script/
-│       └── Code.gs                  # โค้ด Backend สำหรับนำไปวางใน Google Apps Script
-├── .editorconfig                    # ตั้งค่ารูปแบบการเขียนโค้ดให้ตรงกัน
-├── .gitignore                       # ไฟล์ที่ไม่ต้องการนำขึ้น Git
-├── index.html                       # หน้าบ้านสำหรับลูกค้า (ซ่อนปุ่มหลังบ้าน)
-├── admin.html                       # หน้าหลังบ้านสำหรับเจ้าของร้าน (ล็อกอินด้วย PIN)
-└── README.md                        # เอกสารแนะนำโปรเจกต์
+│       ├── config.js       # ตั้งค่า Web App URL ของ Google Apps Script
+│       ├── data.js         # ข้อมูลเริ่มต้นและฟังก์ชันกลาง
+│       ├── api.js          # เชื่อมต่อ Google Apps Script + โหมดทดสอบ localStorage
+│       ├── customer.js     # หน้าบ้านสำหรับลูกค้า
+│       └── admin.js        # หน้าหลังบ้านสำหรับเจ้าของร้าน
+├── docs/google-apps-script/
+│   └── Code.gs             # โค้ด Google Apps Script Backend
+├── index.html              # หน้าปฏิทินลูกค้า (ซ่อนเมนูหลังบ้าน)
+├── admin.html              # หน้าจัดการหลังบ้าน
+└── README.md
 ```
 
-## การแยกส่วนหน้าบ้านและหลังบ้าน
+## วิธีติดตั้งและอัปเดต Google Apps Script
 
-- **หน้าบ้าน (`index.html` + `assets/js/customer.js`)**:
-  - แสดงปฏิทินเช็กคิวรถรายเดือนและฟอร์มจองสำหรับลูกค้า
-  - ไม่มีปุ่มเข้าหลังบ้านให้ลูกค้าเห็น และดึงข้อมูลเฉพาะช่วงวันที่จองแล้วโดยไม่เปิดเผยชื่อ/เบอร์โทรลูกค้ารายอื่น
-- **หลังบ้าน (`admin.html` + `assets/js/admin.js`)**:
-  - เข้าใช้งานผ่านลิงก์ `/admin.html` โดยตรง พร้อมระบบกรอกรหัส PIN
-  - ดูรายชื่อ/เบอร์โทรลูกค้า กด **ยืนยันคิว** หรือ **ลบคิว** และดูสรุปจำนวนคิว
-
-## วิธีเชื่อมต่อ Google Sheets (ฟรี เพื่อซิงก์คิวข้ามเครื่อง)
-
-1. สร้างไฟล์ **Google Sheets** ใหม่ใน Google Drive ของคุณ
-2. เข้าเมนู **Extensions (ส่วนขยาย) > Apps Script** จากในไฟล์ Google Sheets นั้นโดยตรง *(หากสร้างสคริปต์ที่ `script.google.com` โดยตรง ให้นำ Spreadsheet ID จาก URL มาใส่ในตัวแปร `SPREADSHEET_ID` ใน `Code.gs`)*
-3. ลบโค้ดเดิมทั้งหมด แล้วนำโค้ดจากไฟล์ [`docs/google-apps-script/Code.gs`](docs/google-apps-script/Code.gs) ไปวาง
-4. แก้ค่า `ADMIN_PIN` ใน `Code.gs` จาก `'1234'` เป็นรหัสผ่านหลังบ้านที่ต้องการ แล้วกดบันทึก (Save)
-5. กด **Deploy > New deployment**:
-   - **Select type**: `Web app`
-   - **Execute as**: `Me`
-   - **Who has access**: `Anyone`
-   - กด **Deploy** แล้วอนุญาตสิทธิ์การเข้าถึง Google Sheets
-6. คัดลอก **Web app URL** (ลงท้ายด้วย `/exec`) มาวางในไฟล์ [`assets/js/config.js`](assets/js/config.js) ตรง `APPS_SCRIPT_URL`
-7. หากยังไม่ใส่ `APPS_SCRIPT_URL` ระบบจะทำงานใน **โหมดทดสอบ (`localStorage`)** ให้อัตโนมัติ (PIN เริ่มต้น `1234`)
-
-## วิธีรันทดสอบบนเครื่อง (Local)
-
-```bash
-# ใช้ Python
-python -m http.server 8080
-
-# หรือใช้ Node.js
-npx serve .
-```
-
-- หน้าลูกค้า: `http://localhost:8080/index.html`
-- หน้าหลังบ้าน: `http://localhost:8080/admin.html`
-
-## การอัปเดตโค้ดขึ้น GitHub
-
-```bash
-git add .
-git commit -m "Split customer and admin views with Google Sheets integration"
-git push
-```
+1. เปิด Google Sheets แล้วเข้า **Extensions > Apps Script** *(หรือสร้างที่ `script.google.com` แล้วนำ Spreadsheet ID มาใส่ใน `SPREADSHEET_ID`)*
+2. นำโค้ดทั้งหมดจาก [`docs/google-apps-script/Code.gs`](docs/google-apps-script/Code.gs) ไปวางทับ
+3. *(ทางเลือก)* ใส่ Token สำหรับแจ้งเตือนใน `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` หรือ `LINE_CHANNEL_ACCESS_TOKEN` / `LINE_TARGET_ID`
+4. กด **Save** แล้วไปที่ **Deploy > Manage deployments > Edit (รูปดินสอ) > Version: New version > Deploy**
+5. ตรวจสอบว่า Web App URL (ลงท้ายด้วย `/exec`) ตรงกับใน [`assets/js/config.js`](assets/js/config.js)
+6. แนะนำให้เปลี่ยนรหัสผ่านในแท็บ `Admins` ของ Google Sheets ทันทีหลังเริ่มใช้งานจริง

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KT Rent Car - ระบบหลังบ้านจัดการคิวรถ</title>
+    <title>KT Rent Car - ระบบหลังบ้านจัดการคิวและรถเช่า</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
@@ -15,7 +15,7 @@
 </head>
 <body class="text-slate-100 antialiased pb-16 min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-red-950/40">
 
-    <!-- แถบเมนูด้านบน (Navbar สำหรับเจ้าของร้าน) -->
+    <!-- แถบเมนูด้านบน -->
     <nav class="bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 border-b border-amber-500/30 shadow-lg">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -26,7 +26,7 @@
                     <h1 class="font-display font-extrabold text-xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-200 leading-none">
                         KT RENT CAR ADMIN
                     </h1>
-                    <p class="text-[11px] text-amber-200/80 tracking-wider mt-0.5">ระบบหลังบ้านจัดการคิวจองรถ</p>
+                    <p id="admin-header-subtitle" class="text-[11px] text-amber-200/80 tracking-wider mt-0.5">ระบบหลังบ้านจัดการคิวจองและรถเช่า</p>
                 </div>
             </div>
 
@@ -44,30 +44,33 @@
     </nav>
 
     <!-- ========================================== -->
-    <!-- หน้าล็อกอินเข้าหลังบ้านด้วย PIN -->
+    <!-- หน้าล็อกอินเข้าหลังบ้านด้วย Username / Password -->
     <!-- ========================================== -->
     <section id="admin-login-section" class="max-w-md mx-auto px-4 pt-12">
         <div class="bg-slate-900 border-2 border-amber-400/50 rounded-2xl p-6 shadow-2xl">
             <div class="text-center mb-5">
                 <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 flex items-center justify-center text-white text-2xl shadow-lg">
-                    <i class="fa-solid fa-lock"></i>
+                    <i class="fa-solid fa-user-shield"></i>
                 </div>
                 <h2 class="text-xl font-bold text-white">เข้าสู่ระบบหลังบ้าน</h2>
-                <p class="text-xs text-slate-400 mt-1">กรอกรหัส PIN ของเจ้าของร้านเพื่อดูและจัดการคิวจอง</p>
+                <p class="text-xs text-slate-400 mt-1">เข้าสู่ระบบด้วยบัญชีผู้ดูแลร้าน (Admins Sheet)</p>
             </div>
 
-            <div id="admin-mode-badge" class="mb-4 text-center text-xs bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-slate-300 flex items-center justify-center gap-2">
-                <!-- เติมด้วย JS -->
-            </div>
+            <div id="admin-mode-badge" class="mb-4 text-center text-xs bg-slate-950 border border-slate-800 rounded-xl py-2 px-3 text-slate-300 flex items-center justify-center gap-2"></div>
 
             <form onsubmit="handleAdminLogin(event)" class="space-y-4">
                 <div>
-                    <label for="admin-pin-input" class="block text-xs font-medium text-slate-300 mb-1.5">รหัส PIN หลังบ้าน</label>
-                    <input type="password" id="admin-pin-input" required placeholder="กรอกรหัส PIN" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-center tracking-[0.35em] text-base focus:outline-none focus:border-amber-400">
+                    <label for="admin-username-input" class="block text-xs font-medium text-slate-300 mb-1">ชื่อผู้ใช้ (Username)</label>
+                    <input type="text" id="admin-username-input" required value="admin" placeholder="เช่น admin" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div>
+                    <label for="admin-password-input" class="block text-xs font-medium text-slate-300 mb-1">รหัสผ่าน (Password / PIN)</label>
+                    <input type="password" id="admin-password-input" required placeholder="กรอกรหัสผ่าน" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
                 </div>
 
                 <p id="demo-pin-hint" class="hidden text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-400/20 rounded-xl px-3 py-2 text-center">
-                    ตอนนี้ยังไม่ได้เชื่อม Google Sheets (โหมดทดสอบ): รหัส PIN เริ่มต้นคือ <strong>1234</strong>
+                    โหมดทดสอบ (localStorage): Username <strong>admin</strong> / Password <strong>11111111</strong>
                 </p>
 
                 <button id="btn-admin-login" type="submit" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
@@ -78,69 +81,256 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- หน้าจัดการคิวจองรถ (แสดงหลังล็อกอินสำเร็จ) -->
+    <!-- หน้าจัดการหลังบ้าน (แสดงหลังล็อกอินสำเร็จ) -->
     <!-- ========================================== -->
-    <main id="admin-dashboard-section" class="max-w-5xl mx-auto px-4 sm:px-6 pt-6 hidden">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-                <h2 class="text-2xl font-bold text-white">จัดการคิวจองรถ (หลังบ้าน)</h2>
-                <p class="text-sm text-slate-400">รายการจองทั้งหมดจะไปแสดงป้าย "จองแล้ว Booked" บนหน้าปฏิทินลูกค้าอัตโนมัติ</p>
-            </div>
-            <button id="btn-refresh-admin" onclick="refreshAdminBookings(true)" class="self-start sm:self-auto bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 px-4 py-2 rounded-xl text-sm transition-colors flex items-center gap-2">
-                <i class="fa-solid fa-rotate-right"></i> รีเฟรชข้อมูล
-            </button>
-        </div>
+    <main id="admin-dashboard-section" class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 hidden">
 
-        <!-- การ์ดสรุปจำนวนคิว -->
-        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-5">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-                <span class="text-xs text-slate-400 block">คิวทั้งหมด</span>
-                <span id="stat-total" class="text-2xl font-bold text-white">0</span>
+        <!-- แถบสลับเมนูหลัก + ปุ่มรีเฟรช -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 self-start">
+                <button id="admin-tab-bookings" onclick="switchAdminSection('bookings')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-red-600 to-red-700 text-white shadow">
+                    <i class="fa-solid fa-calendar-check mr-1.5"></i> จัดการคิวจอง
+                </button>
+                <button id="admin-tab-cars" onclick="switchAdminSection('cars')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-car mr-1.5"></i> จัดการรถยนต์ (CRUD)
+                </button>
             </div>
-            <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4">
-                <span class="text-xs text-amber-300 block">รอยืนยัน</span>
-                <span id="stat-pending" class="text-2xl font-bold text-amber-400">0</span>
-            </div>
-            <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4">
-                <span class="text-xs text-emerald-300 block">ยืนยันคิวแล้ว</span>
-                <span id="stat-confirmed" class="text-2xl font-bold text-emerald-400">0</span>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-refresh-admin" onclick="refreshAdminDashboard(true)" class="bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> รีเฟรชข้อมูล
+                </button>
             </div>
         </div>
 
-        <!-- ตัวกรองสถานะ -->
-        <div class="flex items-center gap-2 mb-4">
-            <button data-filter="all" onclick="setAdminFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition-colors">
-                ทั้งหมด
-            </button>
-            <button data-filter="pending" onclick="setAdminFilter('pending')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-700 hover:border-amber-400/50 transition-colors">
-                รอยืนยัน
-            </button>
-            <button data-filter="confirmed" onclick="setAdminFilter('confirmed')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-700 hover:border-amber-400/50 transition-colors">
-                ยืนยันคิวแล้ว
-            </button>
+        <!-- ==================== SECTION 1: จัดการคิวจอง ==================== -->
+        <div id="section-bookings">
+            <!-- การ์ดสรุป 4 สถานะ -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                    <span class="text-xs text-slate-400 block">คิวทั้งหมด</span>
+                    <span id="stat-total" class="text-2xl font-bold text-white">0</span>
+                </div>
+                <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-4">
+                    <span class="text-xs text-amber-300 block">Pending (รอยืนยัน)</span>
+                    <span id="stat-pending" class="text-2xl font-bold text-amber-400">0</span>
+                </div>
+                <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4">
+                    <span class="text-xs text-emerald-300 block">Confirmed (ยืนยันแล้ว)</span>
+                    <span id="stat-confirmed" class="text-2xl font-bold text-emerald-400">0</span>
+                </div>
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4">
+                    <span class="text-xs text-slate-400 block">Cancelled (ยกเลิกแล้ว)</span>
+                    <span id="stat-cancelled" class="text-2xl font-bold text-slate-400">0</span>
+                </div>
+            </div>
+
+            <!-- แถบค้นหา + กรองรุ่นรถ + ปุ่มล็อกคิวเอง -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 mb-4 space-y-3">
+                <div class="flex flex-col md:flex-row gap-3 justify-between">
+                    <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input type="text" id="booking-search-input" oninput="renderAdminBookings()" placeholder="ค้นหาเบอร์โทร, ชื่อลูกค้า หรือรหัสจอง..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                        </div>
+                        <select id="booking-car-filter" onchange="renderAdminBookings()" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                            <option value="all">รถทุกรุ่น</option>
+                        </select>
+                    </div>
+
+                    <button onclick="openManualBookingModal()" class="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i> ล็อกคิว / เพิ่มคิวหน้าร้าน
+                    </button>
+                </div>
+
+                <!-- ปุ่มกรองตามสถานะ -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button data-filter="all" onclick="setBookingStatusFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition-colors">
+                        ทั้งหมด
+                    </button>
+                    <button data-filter="Pending" onclick="setBookingStatusFilter('Pending')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-700 hover:border-amber-400/50 transition-colors">
+                        Pending (รอยืนยัน)
+                    </button>
+                    <button data-filter="Confirmed" onclick="setBookingStatusFilter('Confirmed')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-700 hover:border-amber-400/50 transition-colors">
+                        Confirmed (ยืนยันแล้ว)
+                    </button>
+                    <button data-filter="Cancelled" onclick="setBookingStatusFilter('Cancelled')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-300 border border-slate-700 hover:border-amber-400/50 transition-colors">
+                        Cancelled (ยกเลิกแล้ว)
+                    </button>
+                </div>
+            </div>
+
+            <!-- ตารางรายการจอง -->
+            <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950 border-b border-slate-800 text-xs uppercase text-amber-400 font-semibold">
+                                <th class="py-3.5 px-4">รุ่นรถ / ทะเบียน</th>
+                                <th class="py-3.5 px-4">วันที่เช่า / ยอดรวม</th>
+                                <th class="py-3.5 px-4">ลูกค้า / หมายเหตุ</th>
+                                <th class="py-3.5 px-4">เบอร์โทร</th>
+                                <th class="py-3.5 px-4">สถานะ</th>
+                                <th class="py-3.5 px-4 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-booking-list" class="divide-y divide-slate-800 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
-        <!-- ตารางรายการจอง -->
-        <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-950 border-b border-slate-800 text-xs uppercase text-amber-400 font-semibold">
-                            <th class="py-3.5 px-4">รุ่นรถ</th>
-                            <th class="py-3.5 px-4">วันที่จอง</th>
-                            <th class="py-3.5 px-4">ลูกค้า</th>
-                            <th class="py-3.5 px-4">เบอร์โทร</th>
-                            <th class="py-3.5 px-4">สถานะ</th>
-                            <th class="py-3.5 px-4 text-right">จัดการ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="admin-booking-list" class="divide-y divide-slate-800 text-sm">
-                        <!-- รายการจองจะถูกสร้างด้วย JavaScript -->
-                    </tbody>
-                </table>
+        <!-- ==================== SECTION 2: จัดการรถยนต์ (CRUD Cars) ==================== -->
+        <div id="section-cars" class="hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white">รายการรถยนต์ในระบบ (Cars Sheet)</h2>
+                    <p class="text-xs text-slate-400">เพิ่มรถใหม่ แก้ไขราคา เปลี่ยนรูป หรือสลับสถานะ "ส่งซ่อม" เพื่อปิดรับจองชั่วคราว</p>
+                </div>
+                <button onclick="openCarModal()" class="self-start sm:self-auto bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> เพิ่มรถคันใหม่
+                </button>
+            </div>
+
+            <div class="bg-slate-900 rounded-2xl shadow-xl border border-slate-800 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950 border-b border-slate-800 text-xs uppercase text-amber-400 font-semibold">
+                                <th class="py-3.5 px-4">รถยนต์</th>
+                                <th class="py-3.5 px-4">ทะเบียนรถ</th>
+                                <th class="py-3.5 px-4">ราคา/วัน</th>
+                                <th class="py-3.5 px-4">สถานะ</th>
+                                <th class="py-3.5 px-4 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-car-list" class="divide-y divide-slate-800 text-sm"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </main>
+
+    <!-- ========================================== -->
+    <!-- Modal: ล็อกคิว / เพิ่มคิวหน้าร้าน (Manual Block) -->
+    <!-- ========================================== -->
+    <div id="manual-booking-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden text-slate-100">
+            <div class="px-5 py-4 bg-gradient-to-r from-red-950 to-slate-900 border-b border-amber-400/30 flex items-center justify-between">
+                <h3 class="font-bold text-base sm:text-lg text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-plus"></i> ล็อกคิว / เพิ่มคิวหน้าร้าน
+                </h3>
+                <button onclick="closeManualBookingModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitManualBooking(event)" class="p-5 space-y-3.5">
+                <div>
+                    <label for="manual-car-id" class="block text-xs font-medium text-slate-300 mb-1">เลือกรุ่นรถ <span class="text-red-400">*</span></label>
+                    <select id="manual-car-id" required onchange="recalcManualPrice()" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"></select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="manual-start-date" class="block text-xs font-medium text-slate-300 mb-1">วันรับรถ <span class="text-red-400">*</span></label>
+                        <input type="date" id="manual-start-date" required onchange="recalcManualPrice()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="manual-end-date" class="block text-xs font-medium text-slate-300 mb-1">วันคืนรถ <span class="text-red-400">*</span></label>
+                        <input type="date" id="manual-end-date" required onchange="recalcManualPrice()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="manual-customer-name" class="block text-xs font-medium text-slate-300 mb-1">ชื่อลูกค้า หรือ หมายเหตุปิดคิว <span class="text-red-400">*</span></label>
+                    <input type="text" id="manual-customer-name" required placeholder="เช่น คุณเอ (จองผ่าน LINE) หรือ เข้าศูนย์เช็กระยะ" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="manual-customer-phone" class="block text-xs font-medium text-slate-300 mb-1">เบอร์โทร (ถ้ามี)</label>
+                        <input type="text" id="manual-customer-phone" placeholder="เช่น 0812345678" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="manual-total-price" class="block text-xs font-medium text-slate-300 mb-1">ยอดรวม (บาท)</label>
+                        <input type="number" id="manual-total-price" min="0" placeholder="คำนวณอัตโนมัติ" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="manual-status" class="block text-xs font-medium text-slate-300 mb-1">สถานะคิว</label>
+                    <select id="manual-status" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                        <option value="Confirmed">Confirmed (ยืนยันคิวแล้ว / ล็อกถาวร)</option>
+                        <option value="Pending">Pending (รอยืนยัน / รอโอนมัดจำ)</option>
+                    </select>
+                </div>
+
+                <button id="btn-submit-manual" type="submit" class="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-lock"></i> บันทึกและล็อกวันบนปฏิทิน
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Modal: เพิ่ม / แก้ไขข้อมูลรถ (CRUD Cars) -->
+    <!-- ========================================== -->
+    <div id="car-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden text-slate-100">
+            <div class="px-5 py-4 bg-gradient-to-r from-red-950 to-slate-900 border-b border-amber-400/30 flex items-center justify-between">
+                <h3 id="car-modal-title" class="font-bold text-base sm:text-lg text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-car"></i> เพิ่มรถคันใหม่
+                </h3>
+                <button onclick="closeCarModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form onsubmit="submitCarForm(event)" class="p-5 space-y-3.5">
+                <input type="hidden" id="car-form-id">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="car-form-brand" class="block text-xs font-medium text-slate-300 mb-1">ยี่ห้อรถ <span class="text-red-400">*</span></label>
+                        <input type="text" id="car-form-brand" required placeholder="เช่น Toyota" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="car-form-plate" class="block text-xs font-medium text-slate-300 mb-1">ทะเบียนรถ (ดูหลังบ้าน)</label>
+                        <input type="text" id="car-form-plate" placeholder="เช่น กข 1234" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="car-form-model" class="block text-xs font-medium text-slate-300 mb-1">ชื่อรุ่นรถที่แสดงให้ลูกค้าเห็น <span class="text-red-400">*</span></label>
+                    <input type="text" id="car-form-model" required placeholder="เช่น Toyota Yaris Ativ 2024" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="car-form-price" class="block text-xs font-medium text-slate-300 mb-1">ราคาเช่าต่อวัน (บาท) <span class="text-red-400">*</span></label>
+                        <input type="number" id="car-form-price" required min="1" placeholder="1200" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="car-form-status" class="block text-xs font-medium text-slate-300 mb-1">สถานะรถ</label>
+                        <select id="car-form-status" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                            <option value="พร้อมให้เช่า">พร้อมให้เช่า</option>
+                            <option value="ส่งซ่อม">ส่งซ่อม (ปิดรับจองชั่วคราว)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="car-form-image" class="block text-xs font-medium text-slate-300 mb-1">ลิงก์รูปรถ (URL หรือ assets/images/...)</label>
+                    <input type="text" id="car-form-image" placeholder="https://... หรือ assets/images/car.jpg" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                </div>
+
+                <button id="btn-submit-car" type="submit" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลรถ
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- กล่องแจ้งเตือนมุมจอ (Toast) -->
     <div id="toast-box" class="fixed top-20 right-5 z-50 transform -translate-y-10 opacity-0 transition-all duration-300 pointer-events-none">

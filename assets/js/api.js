@@ -1,6 +1,6 @@
 // ==========================================
-// KT RENT CAR - Booking API Layer
-// รองรับทั้ง Google Apps Script (ออนไลน์ข้ามเครื่อง) และ localStorage (โหมดทดสอบ)
+// KT RENT CAR - Booking & Fleet API Layer
+// รองรับทั้ง Google Apps Script (3 Sheets) และ localStorage (โหมดทดสอบ)
 // ==========================================
 
 const BookingAPI = (() => {
@@ -19,25 +19,6 @@ const BookingAPI = (() => {
         return url;
     }
 
-    // ---------- LocalStorage Fallback (โหมดทดสอบ) ----------
-    function readLocalBookings() {
-        try {
-            const raw = localStorage.getItem(APP_CONFIG.LOCAL_STORAGE_KEY);
-            if (!raw) {
-                localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_KEY, JSON.stringify(initialBookingsData));
-                return [...initialBookingsData];
-            }
-            const parsed = JSON.parse(raw);
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (err) {
-            return [...initialBookingsData];
-        }
-    }
-
-    function writeLocalBookings(list) {
-        localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_KEY, JSON.stringify(list));
-    }
-
     function wrapFetchError(err) {
         if (err && err.message === 'Failed to fetch') {
             if (window.location.protocol === 'file:') {
@@ -48,15 +29,58 @@ const BookingAPI = (() => {
         return err;
     }
 
-    // ---------- Google Apps Script HTTP Helpers ----------
+    // ---------- LocalStorage Fallback (โหมดทดสอบ) ----------
+    function readLocalCars() {
+        try {
+            const raw = localStorage.getItem(APP_CONFIG.LOCAL_STORAGE_CARS_KEY);
+            if (!raw) {
+                localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_CARS_KEY, JSON.stringify(defaultCarsData));
+                return [...defaultCarsData];
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [...defaultCarsData];
+        } catch (err) {
+            return [...defaultCarsData];
+        }
+    }
+
+    function writeLocalCars(list) {
+        localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_CARS_KEY, JSON.stringify(list));
+    }
+
+    function readLocalBookings() {
+        try {
+            const raw = localStorage.getItem(APP_CONFIG.LOCAL_STORAGE_BOOKINGS_KEY);
+            if (!raw) {
+                localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_BOOKINGS_KEY, JSON.stringify(initialBookingsData));
+                return [...initialBookingsData];
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+            return [...initialBookingsData];
+        }
+    }
+
+    function writeLocalBookings(list) {
+        localStorage.setItem(APP_CONFIG.LOCAL_STORAGE_BOOKINGS_KEY, JSON.stringify(list));
+    }
+
+    function verifyDemoAdmin(username, password) {
+        if (String(username || '').trim() !== APP_CONFIG.DEMO_ADMIN_USER ||
+            String(password || '') !== APP_CONFIG.DEMO_ADMIN_PASS) {
+            throw new Error(`ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (โหมดทดสอบ: ${APP_CONFIG.DEMO_ADMIN_USER} / ${APP_CONFIG.DEMO_ADMIN_PASS})`);
+        }
+        return { username: APP_CONFIG.DEMO_ADMIN_USER, display_name: 'เจ้าของร้าน (Demo)', role: 'owner' };
+    }
+
+    // ---------- Google Apps Script HTTP Helper ----------
     async function postToAppsScript(payload) {
         let res;
         try {
             res = await fetch(getApiUrl(), {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'text/plain;charset=utf-8'
-                },
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(payload)
             });
         } catch (err) {
@@ -75,15 +99,19 @@ const BookingAPI = (() => {
     }
 
     // ---------- Public API (หน้าบ้านลูกค้า) ----------
-    async function fetchPublicBookings() {
+    async function fetchPublicData() {
         if (!isCloudEnabled()) {
-            return readLocalBookings().map(b => ({
-                id: b.id,
-                carId: b.carId,
-                startDate: b.startDate,
-                endDate: b.endDate,
-                status: b.status
-            }));
+            const cars = readLocalCars().filter(c => c.status === 'พร้อมให้เช่า');
+            const bookings = readLocalBookings()
+                .filter(b => b.status === 'Pending' || b.status === 'Confirmed')
+                .map(b => ({
+                    booking_id: b.booking_id,
+                    car_id: b.car_id,
+                    start_date: b.start_date,
+                    end_date: b.end_date,
+                    status: b.status
+                }));
+            return { cars, bookings };
         }
 
         let res;
@@ -92,6 +120,7 @@ const BookingAPI = (() => {
         } catch (err) {
             throw wrapFetchError(err);
         }
+
         if (!res.ok) {
             throw new Error(`โหลดข้อมูลคิวรถไม่สำเร็จ (HTTP ${res.status})`);
         }
@@ -99,29 +128,44 @@ const BookingAPI = (() => {
         if (!data.ok) {
             throw new Error(data.error || 'ไม่สามารถอ่านข้อมูลจาก Google Sheets ได้');
         }
-        return data.bookings || [];
+        return {
+            cars: data.cars || [],
+            bookings: data.bookings || []
+        };
     }
 
-    async function createBooking({ carId, customerName, customerPhone, startDate, endDate }) {
+    async function createBooking({ car_id, customer_name, customer_phone, start_date, end_date }) {
         if (!isCloudEnabled()) {
-            const list = readLocalBookings();
-            const overlap = list.some(b =>
-                b.carId === carId &&
-                startDate <= b.endDate &&
-                endDate >= b.startDate
-            );
-            if (overlap) {
-                throw new Error('ช่วงวันที่เลือกมีคิว "จองแล้ว" คั่นกลางอยู่ กรุณาเลือกใหม่ครับ');
+            const cars = readLocalCars();
+            const car = cars.find(c => c.car_id === car_id);
+            if (!car || car.status !== 'พร้อมให้เช่า') {
+                throw new Error('รถรุ่นนี้ไม่พร้อมให้เช่าในขณะนี้');
             }
 
+            const list = readLocalBookings();
+            const overlap = list.some(b =>
+                b.car_id === car_id &&
+                (b.status === 'Pending' || b.status === 'Confirmed') &&
+                start_date <= b.end_date &&
+                end_date >= b.start_date
+            );
+            if (overlap) {
+                throw new Error('ขออภัย ช่วงวันที่เลือกมีคิวจองอยู่แล้ว กรุณาเลือกวันใหม่ครับ');
+            }
+
+            const total_days = calculateDays(start_date, end_date);
+            const total_price = total_days * car.price_per_day;
             const newBooking = {
-                id: 'BK-' + Math.floor(1000 + Math.random() * 9000),
-                carId,
-                customerName,
-                customerPhone,
-                startDate,
-                endDate,
-                status: 'รอยืนยัน/ติดต่อกลับ'
+                booking_id: 'BK-' + Math.floor(1000 + Math.random() * 9000),
+                car_id,
+                customer_name,
+                customer_phone,
+                start_date,
+                end_date,
+                total_days,
+                total_price,
+                status: 'Pending',
+                created_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
             };
             list.unshift(newBooking);
             writeLocalBookings(list);
@@ -130,69 +174,185 @@ const BookingAPI = (() => {
 
         const data = await postToAppsScript({
             action: 'create',
-            carId,
-            customerName,
-            customerPhone,
-            startDate,
-            endDate
+            car_id,
+            customer_name,
+            customer_phone,
+            start_date,
+            end_date
         });
         return data.booking;
     }
 
     // ---------- Admin API (หน้าหลังบ้านเจ้าของร้าน) ----------
-    async function fetchAdminBookings(pin) {
+    async function fetchAdminDashboard(username, password) {
         if (!isCloudEnabled()) {
-            if (String(pin || '') !== APP_CONFIG.DEMO_ADMIN_PIN) {
-                throw new Error('รหัส PIN ไม่ถูกต้อง (โหมดทดสอบใช้รหัส 1234)');
-            }
-            return readLocalBookings();
+            const admin = verifyDemoAdmin(username, password);
+            return {
+                admin,
+                cars: readLocalCars(),
+                bookings: readLocalBookings()
+            };
         }
 
         const data = await postToAppsScript({
-            action: 'adminList',
-            pin
+            action: 'adminDashboard',
+            username,
+            password
         });
-        return data.bookings || [];
+        return {
+            admin: data.admin,
+            cars: data.cars || [],
+            bookings: data.bookings || []
+        };
     }
 
-    async function confirmBooking(id, pin) {
+    async function adminCreateBooking(auth, bookingPayload) {
         if (!isCloudEnabled()) {
-            if (String(pin || '') !== APP_CONFIG.DEMO_ADMIN_PIN) {
-                throw new Error('รหัส PIN ไม่ถูกต้อง');
-            }
+            verifyDemoAdmin(auth.username, auth.password);
+            const cars = readLocalCars();
+            const car = cars.find(c => c.car_id === bookingPayload.car_id);
+            if (!car) throw new Error('ไม่พบรุ่นรถที่เลือก');
+
             const list = readLocalBookings();
-            const target = list.find(b => b.id === id);
+            const overlap = list.some(b =>
+                b.car_id === bookingPayload.car_id &&
+                (b.status === 'Pending' || b.status === 'Confirmed') &&
+                bookingPayload.start_date <= b.end_date &&
+                bookingPayload.end_date >= b.start_date
+            );
+            if (overlap) {
+                throw new Error('ช่วงวันที่เลือกมีคิวจองอยู่แล้ว');
+            }
+
+            const total_days = calculateDays(bookingPayload.start_date, bookingPayload.end_date);
+            const total_price = bookingPayload.total_price !== '' && bookingPayload.total_price !== undefined
+                ? Number(bookingPayload.total_price)
+                : total_days * car.price_per_day;
+
+            const newBooking = {
+                booking_id: 'BK-' + Math.floor(1000 + Math.random() * 9000),
+                car_id: bookingPayload.car_id,
+                customer_name: bookingPayload.customer_name,
+                customer_phone: bookingPayload.customer_phone || '-',
+                start_date: bookingPayload.start_date,
+                end_date: bookingPayload.end_date,
+                total_days,
+                total_price,
+                status: bookingPayload.status || 'Confirmed',
+                created_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+            };
+            list.unshift(newBooking);
+            writeLocalBookings(list);
+            return newBooking;
+        }
+
+        const data = await postToAppsScript({
+            action: 'adminCreateBooking',
+            username: auth.username,
+            password: auth.password,
+            ...bookingPayload
+        });
+        return data.booking;
+    }
+
+    async function updateBookingStatus(auth, booking_id, status) {
+        if (!isCloudEnabled()) {
+            verifyDemoAdmin(auth.username, auth.password);
+            const list = readLocalBookings();
+            const target = list.find(b => b.booking_id === booking_id);
             if (target) {
-                target.status = 'ยืนยันคิวแล้ว';
+                target.status = status;
                 writeLocalBookings(list);
             }
             return true;
         }
 
-        await postToAppsScript({ action: 'confirm', id, pin });
+        await postToAppsScript({
+            action: 'updateBookingStatus',
+            username: auth.username,
+            password: auth.password,
+            booking_id,
+            status
+        });
         return true;
     }
 
-    async function deleteBooking(id, pin) {
+    async function deleteBooking(auth, booking_id) {
         if (!isCloudEnabled()) {
-            if (String(pin || '') !== APP_CONFIG.DEMO_ADMIN_PIN) {
-                throw new Error('รหัส PIN ไม่ถูกต้อง');
-            }
-            const list = readLocalBookings().filter(b => b.id !== id);
+            verifyDemoAdmin(auth.username, auth.password);
+            const list = readLocalBookings().filter(b => b.booking_id !== booking_id);
             writeLocalBookings(list);
             return true;
         }
 
-        await postToAppsScript({ action: 'delete', id, pin });
+        await postToAppsScript({
+            action: 'deleteBooking',
+            username: auth.username,
+            password: auth.password,
+            booking_id
+        });
+        return true;
+    }
+
+    async function saveCar(auth, car) {
+        if (!isCloudEnabled()) {
+            verifyDemoAdmin(auth.username, auth.password);
+            const list = readLocalCars();
+            const car_id = (car.car_id || '').trim() || ('car-' + Date.now());
+            const normalized = {
+                car_id,
+                brand: car.brand || '',
+                model_name: car.model_name,
+                plate_number: car.plate_number || '',
+                price_per_day: Number(car.price_per_day) || 0,
+                image_url: car.image_url || `https://placehold.co/600x360/e2e8f0/0f172a?text=${encodeURIComponent(car.model_name)}`,
+                status: car.status === 'ส่งซ่อม' ? 'ส่งซ่อม' : 'พร้อมให้เช่า'
+            };
+
+            const idx = list.findIndex(c => c.car_id === car_id);
+            if (idx >= 0) {
+                list[idx] = normalized;
+            } else {
+                list.push(normalized);
+            }
+            writeLocalCars(list);
+            return normalized;
+        }
+
+        await postToAppsScript({
+            action: 'saveCar',
+            username: auth.username,
+            password: auth.password,
+            car
+        });
+        return true;
+    }
+
+    async function deleteCar(auth, car_id) {
+        if (!isCloudEnabled()) {
+            verifyDemoAdmin(auth.username, auth.password);
+            writeLocalCars(readLocalCars().filter(c => c.car_id !== car_id));
+            return true;
+        }
+
+        await postToAppsScript({
+            action: 'deleteCar',
+            username: auth.username,
+            password: auth.password,
+            car_id
+        });
         return true;
     }
 
     return {
         isCloudEnabled,
-        fetchPublicBookings,
+        fetchPublicData,
         createBooking,
-        fetchAdminBookings,
-        confirmBooking,
-        deleteBooking
+        fetchAdminDashboard,
+        adminCreateBooking,
+        updateBookingStatus,
+        deleteBooking,
+        saveCar,
+        deleteCar
     };
 })();
