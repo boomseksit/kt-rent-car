@@ -79,22 +79,34 @@ function ensureCarsSheet_(ss) {
 }
 
 function ensureBookingsSheet_(ss) {
+  const expectedHeaders = [
+    'booking_id',
+    'car_id',
+    'customer_name',
+    'customer_phone',
+    'start_date',
+    'end_date',
+    'total_days',
+    'total_price',
+    'status',
+    'created_at'
+  ];
+
   let sheet = ss.getSheetByName(SHEETS.BOOKINGS);
   if (!sheet) {
     sheet = ss.insertSheet(SHEETS.BOOKINGS);
-    sheet.appendRow([
-      'booking_id',
-      'car_id',
-      'customer_name',
-      'customer_phone',
-      'start_date',
-      'end_date',
-      'total_days',
-      'total_price',
-      'status',
-      'created_at'
-    ]);
+    sheet.appendRow(expectedHeaders);
     sheet.setFrozenRows(1);
+    return sheet;
+  }
+
+  // อัปเกรดหัวตารางอัตโนมัติหากชีต Bookings เดิมยังเป็นโครงสร้างเก่าและยังไม่มีข้อมูล
+  if (sheet.getLastRow() <= 1) {
+    const firstHeader = normalizeText_(sheet.getRange(1, 1).getValue());
+    if (firstHeader !== 'booking_id') {
+      sheet.getRange(1, 1, 1, expectedHeaders.length).setValues([expectedHeaders]);
+      sheet.setFrozenRows(1);
+    }
   }
   return sheet;
 }

@@ -7,7 +7,7 @@ const APP_CONFIG = {
      * Web App URL ที่ได้จากการ Deploy Google Apps Script (ลงท้ายด้วย /exec)
      * หากเว้นว่างไว้ ('') ระบบจะทำงานในโหมดทดสอบ (Demo) โดยเก็บข้อมูลลง localStorage ในเครื่องนี้แทน
      */
-    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwdsbVKMBKwyBG6yC3NlBdaJo-jYXk2BYSxoV-9vrwe1mp6oATVLj-9vF68FPTQA0_dSA/exec',
+    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyQIYiuHzNtRjpLTJX1jFEJkl70p7eKZhuUmUbfnsN1qMb_A5VGvAzhPAicVaK_GhH7/exec',
 
     /**
      * บัญชีผู้ดูแลเริ่มต้นสำหรับโหมดทดสอบ (เมื่อยังไม่ได้เชื่อม Google Apps Script)
