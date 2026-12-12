@@ -95,14 +95,26 @@ const engMonths = [
     'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
 ];
 
+const engMonthsShort = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
 /**
- * แปลง YYYY-MM-DD เป็นวันที่ภาษาไทยแบบย่อ
+ * แปลง YYYY-MM-DD เป็นวันที่ตามภาษาที่เลือก (TH / EN)
  * @param {string} dateStr
  * @returns {string}
  */
 function formatThaiDateShort(dateStr) {
     if (!dateStr) return '';
     const [y, m, d] = dateStr.split('-');
+    const lang = typeof getCurrentLang === 'function' ? getCurrentLang() : 'th';
+    if (lang === 'en') {
+        return `${parseInt(d, 10)} ${engMonthsShort[parseInt(m, 10) - 1]} ${parseInt(y, 10)}`;
+    }
+    if (lang === 'zh') {
+        return `${parseInt(y, 10)}年${parseInt(m, 10)}月${parseInt(d, 10)}日`;
+    }
     return `${parseInt(d, 10)} ${thaiMonths[parseInt(m, 10) - 1]} ${parseInt(y, 10) + 543}`;
 }
 
@@ -138,20 +150,21 @@ function escapeHtml(str) {
  * @returns {{label: string, badgeClass: string}}
  */
 function getBookingStatusMeta(status) {
+    const lang = typeof getCurrentLang === 'function' ? getCurrentLang() : 'th';
     if (status === 'Confirmed') {
         return {
-            label: 'Confirmed • ยืนยันคิวแล้ว',
+            label: lang === 'en' ? 'Confirmed' : (lang === 'zh' ? '已确认 (Confirmed)' : 'Confirmed • ยืนยันคิวแล้ว'),
             badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
         };
     }
     if (status === 'Cancelled') {
         return {
-            label: 'Cancelled • ยกเลิกแล้ว',
+            label: lang === 'en' ? 'Cancelled' : (lang === 'zh' ? '已取消 (Cancelled)' : 'Cancelled • ยกเลิกแล้ว'),
             badgeClass: 'bg-slate-700/60 text-slate-400 border border-slate-600'
         };
     }
     return {
-        label: 'Pending • รอยืนยัน/มัดจำ',
+        label: lang === 'en' ? 'Pending' : (lang === 'zh' ? '待确认 (Pending)' : 'Pending • รอยืนยัน/มัดจำ'),
         badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
     };
 }

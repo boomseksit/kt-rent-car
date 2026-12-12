@@ -13,11 +13,22 @@ let isSubmitting = false;
 // ==========================================
 // 1. โหลดข้อมูลรถและคิวจองจาก API
 // ==========================================
-async function loadPublicData(showFeedback = false) {
+function updateSyncBadge(state) {
     const syncBadge = document.getElementById('sync-status-badge');
-    if (syncBadge) {
-        syncBadge.innerHTML = '<i class="fa-solid fa-rotate fa-spin text-amber-400"></i> กำลังเช็กคิวล่าสุด...';
+    if (!syncBadge) return;
+    if (state === 'loading') {
+        syncBadge.innerHTML = `<i class="fa-solid fa-rotate fa-spin text-amber-400"></i> ${t('sync.loading')}`;
+    } else if (state === 'error') {
+        syncBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-400"></i> ${t('sync.error')}`;
+    } else {
+        syncBadge.innerHTML = BookingAPI.isCloudEnabled()
+            ? `<i class="fa-solid fa-cloud-check text-emerald-400"></i> ${t('sync.live')}`
+            : `<i class="fa-solid fa-flask text-amber-300"></i> ${t('sync.demo')}`;
     }
+}
+
+async function loadPublicData(showFeedback = false) {
+    updateSyncBadge('loading');
 
     try {
         const result = await BookingAPI.fetchPublicData();
@@ -31,21 +42,14 @@ async function loadPublicData(showFeedback = false) {
 
         renderCarTabs();
         renderPosterCalendar();
-
-        if (syncBadge) {
-            syncBadge.innerHTML = BookingAPI.isCloudEnabled()
-                ? '<i class="fa-solid fa-cloud-check text-emerald-400"></i> อัปเดตคิวเรียลไทม์'
-                : '<i class="fa-solid fa-flask text-amber-300"></i> โหมดทดสอบ (ในเครื่อง)';
-        }
+        updateSyncBadge('ready');
 
         if (showFeedback) {
-            showToast('อัปเดตตารางคิวล่าสุดแล้ว', 'success');
+            showToast(t('sync.refreshed'), 'success');
         }
     } catch (err) {
-        if (syncBadge) {
-            syncBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-red-400"></i> โหลดคิวไม่สำเร็จ';
-        }
-        showToast(err.message || 'ไม่สามารถโหลดข้อมูลคิวรถได้', 'error');
+        updateSyncBadge('error');
+        showToast(err.message || t('sync.error'), 'error');
     }
 }
 
@@ -55,7 +59,7 @@ async function loadPublicData(showFeedback = false) {
 function renderCarTabs() {
     const container = document.getElementById('car-selector-tabs');
     if (carsList.length === 0) {
-        container.innerHTML = '<div class="text-sm text-amber-300 py-2">ขณะนี้ยังไม่มีรถที่เปิดให้เช่า</div>';
+        container.innerHTML = `<div class="text-sm text-amber-300 py-2">${t('customer.no_cars_tab')}</div>`;
         return;
     }
 
@@ -90,9 +94,9 @@ function renderPosterCalendar() {
     const grid = document.getElementById('poster-calendar-grid');
 
     if (!car) {
-        document.getElementById('poster-car-name').textContent = 'ไม่มีรถพร้อมให้เช่า';
+        document.getElementById('poster-car-name').textContent = t('customer.no_cars_title');
         document.getElementById('poster-car-price').textContent = '฿0';
-        grid.innerHTML = '<div class="col-span-7 py-12 text-center text-slate-500 bg-white">ขณะนี้รถทุกคันปิดรับจองชั่วคราว กรุณาติดต่อสอบถามทางร้าน</div>';
+        grid.innerHTML = `<div class="col-span-7 py-12 text-center text-slate-500 bg-white">${t('customer.no_cars_grid')}</div>`;
         return;
     }
 
@@ -103,8 +107,17 @@ function renderPosterCalendar() {
 
     const year = viewDate.getFullYear();
     const month = viewDate.getMonth();
-    document.getElementById('poster-month-th').innerHTML = `${thaiMonths[month]} <span class="text-amber-400">${year + 543}</span>`;
-    document.getElementById('poster-month-en').textContent = `${engMonths[month]} ${year}`;
+    const lang = getCurrentLang();
+    if (lang === 'en') {
+        document.getElementById('poster-month-th').innerHTML = `${engMonths[month]} <span class="text-amber-400">${year}</span>`;
+        document.getElementById('poster-month-en').textContent = `${thaiMonths[month]} ${year + 543}`;
+    } else if (lang === 'zh') {
+        document.getElementById('poster-month-th').innerHTML = `<span class="text-amber-400">${year}年</span> ${month + 1}月`;
+        document.getElementById('poster-month-en').textContent = `${engMonths[month]} ${year}`;
+    } else {
+        document.getElementById('poster-month-th').innerHTML = `${thaiMonths[month]} <span class="text-amber-400">${year + 543}</span>`;
+        document.getElementById('poster-month-en').textContent = `${engMonths[month]} ${year}`;
+    }
 
     const firstDayIndex = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -149,8 +162,8 @@ function renderPosterCalendar() {
                 stampHtml = `
                     <div class="mt-auto mb-1 sm:mb-2 flex justify-center">
                         <div class="booked-stamp bg-gradient-to-b from-red-500 to-red-700 border-2 border-amber-300 text-white px-1.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-center leading-tight select-none">
-                            <div class="font-display font-bold text-[10px] sm:text-sm tracking-tight drop-shadow">จองแล้ว</div>
-                            <div class="text-[8px] sm:text-[10px] font-semibold italic text-amber-200 -mt-0.5">Booked</div>
+                            <div class="font-display font-bold text-[10px] sm:text-sm tracking-tight drop-shadow">${t('customer.stamp_booked_top')}</div>
+                            <div class="text-[8px] sm:text-[10px] font-semibold italic text-amber-200 -mt-0.5">${t('customer.stamp_booked_sub')}</div>
                         </div>
                     </div>
                 `;
@@ -158,8 +171,8 @@ function renderPosterCalendar() {
                 stampHtml = `
                     <div class="mt-auto mb-1 sm:mb-2 flex justify-center">
                         <div class="booked-stamp bg-gradient-to-b from-amber-500 to-orange-600 border-2 border-yellow-200 text-white px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-center leading-tight select-none">
-                            <div class="font-display font-bold text-[10px] sm:text-xs tracking-tight drop-shadow">รอยืนยัน</div>
-                            <div class="text-[8px] sm:text-[10px] font-semibold italic text-yellow-100 -mt-0.5">Pending</div>
+                            <div class="font-display font-bold text-[10px] sm:text-xs tracking-tight drop-shadow">${t('customer.stamp_pending_top')}</div>
+                            <div class="text-[8px] sm:text-[10px] font-semibold italic text-yellow-100 -mt-0.5">${t('customer.stamp_pending_sub')}</div>
                         </div>
                     </div>
                 `;
@@ -167,7 +180,7 @@ function renderPosterCalendar() {
         } else if (!isPast) {
             stampHtml = `
                 <div class="mt-auto mb-1 text-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">ว่าง • กดจอง</span>
+                    <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">${t('customer.cell_free_cta')}</span>
                 </div>
             `;
         }
@@ -226,7 +239,7 @@ function handleCalendarCellClick(dateStr) {
         selectedStartDate = dateStr;
     } else {
         if (hasBookingInRange(selectedCarId, selectedStartDate, dateStr)) {
-            showToast('ช่วงวันที่เลือกมีคิวจองคั่นกลางอยู่ กรุณาเลือกใหม่ครับ', 'error');
+            showToast(t('customer.overlap_error'), 'error');
             return;
         }
         selectedEndDate = dateStr;
@@ -281,7 +294,7 @@ function openConfirmModal() {
     document.getElementById('modal-car-name').textContent = car.model_name;
     document.getElementById('modal-date-range').textContent = selectedStartDate === end
         ? formatThaiDateShort(selectedStartDate)
-        : `${formatThaiDateShort(selectedStartDate)} ถึง ${formatThaiDateShort(end)}`;
+        : `${formatThaiDateShort(selectedStartDate)} ${t('modal.to')} ${formatThaiDateShort(end)}`;
     document.getElementById('modal-days').textContent = days;
     document.getElementById('modal-total-price').textContent = `฿${(days * Number(car.price_per_day)).toLocaleString()}`;
 
@@ -305,7 +318,7 @@ async function submitBooking(event) {
 
     isSubmitting = true;
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังบันทึกคิวจอง...';
+    submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${t('modal.submitting')}`;
 
     try {
         await BookingAPI.createBooking({
@@ -323,7 +336,7 @@ async function submitBooking(event) {
         clearDateSelection();
         await loadPublicData(false);
 
-        showToast('ส่งคำขอจองสำเร็จ! ล็อกคิวชั่วคราวแล้ว รอแอดมินติดต่อกลับ', 'success');
+        showToast(t('modal.book_success'), 'success');
     } catch (err) {
         showToast(err.message || 'บันทึกการจองไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');
         await loadPublicData(false);
@@ -333,6 +346,13 @@ async function submitBooking(event) {
         submitBtn.innerHTML = originalBtnHtml;
     }
 }
+
+window.addEventListener('kt:langchange', () => {
+    renderCarTabs();
+    renderPosterCalendar();
+    updateFloatingBar();
+    updateSyncBadge('ready');
+});
 
 window.addEventListener('DOMContentLoaded', () => {
     renderCarTabs();

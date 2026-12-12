@@ -137,13 +137,13 @@ function switchAdminSection(section) {
 function populateCarSelects() {
     const filterSelect = document.getElementById('booking-car-filter');
     const prevFilter = filterSelect.value || 'all';
-    filterSelect.innerHTML = '<option value="all">รถทุกรุ่น</option>' +
+    filterSelect.innerHTML = `<option value="all">${t('admin.all_cars')}</option>` +
         adminCars.map(c => `<option value="${escapeHtml(c.car_id)}">${escapeHtml(c.model_name)}</option>`).join('');
     filterSelect.value = adminCars.some(c => c.car_id === prevFilter) ? prevFilter : 'all';
 
     const manualSelect = document.getElementById('manual-car-id');
     manualSelect.innerHTML = adminCars.map(c =>
-        `<option value="${escapeHtml(c.car_id)}">${escapeHtml(c.model_name)} (฿${Number(c.price_per_day).toLocaleString()}/วัน)</option>`
+        `<option value="${escapeHtml(c.car_id)}">${escapeHtml(c.model_name)} (฿${Number(c.price_per_day).toLocaleString()}/${t('customer.bar_days_unit')})</option>`
     ).join('');
 }
 
@@ -186,7 +186,7 @@ function renderAdminBookings() {
     });
 
     if (filtered.length === 0) {
-        container.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-500">ไม่พบรายการจองที่ตรงกับเงื่อนไข</td></tr>';
+        container.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-500">${t('admin.no_bookings')}</td></tr>`;
         return;
     }
 
@@ -222,15 +222,15 @@ function renderAdminBookings() {
                 <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
                     ${b.status !== 'Confirmed' ? `
                         <button onclick="changeBookingStatus('${safeId}', 'Confirmed')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-2.5 py-1.5 rounded-lg transition-colors">
-                            ยืนยัน
+                            ${t('admin.btn_confirm')}
                         </button>
                     ` : ''}
                     ${b.status !== 'Cancelled' ? `
                         <button onclick="changeBookingStatus('${safeId}', 'Cancelled')" class="bg-amber-600/20 hover:bg-amber-600/40 text-amber-300 border border-amber-500/40 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
-                            ยกเลิก
+                            ${t('admin.btn_cancel')}
                         </button>
                     ` : ''}
-                    <button onclick="removeBookingRow('${safeId}')" title="ลบออกจากตารางถาวร" class="bg-red-950 hover:bg-red-800 text-red-300 border border-red-800 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
+                    <button onclick="removeBookingRow('${safeId}')" title="${t('admin.btn_delete')}" class="bg-red-950 hover:bg-red-800 text-red-300 border border-red-800 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </td>
@@ -331,7 +331,7 @@ async function submitManualBooking(event) {
 function renderAdminCars() {
     const container = document.getElementById('admin-car-list');
     if (adminCars.length === 0) {
-        container.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-500">ยังไม่มีข้อมูลรถในระบบ</td></tr>';
+        container.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">${t('admin.no_cars')}</td></tr>`;
         return;
     }
 
@@ -357,18 +357,18 @@ function renderAdminCars() {
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                         : 'bg-red-500/20 text-red-300 border border-red-500/30'
                     }">
-                        ${escapeHtml(car.status)}
+                        ${isAvailable ? t('status.available') : t('status.maintenance')}
                     </span>
                 </td>
                 <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
-                    <button onclick="toggleCarStatus('${safeId}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
-                        ${isAvailable ? 'ตั้งเป็นส่งซ่อม' : 'เปิดให้เช่า'}
+                    <button type="button" onclick="toggleCarStatus('${safeId}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
+                        ${isAvailable ? t('admin.btn_set_maint') : t('admin.btn_set_avail')}
                     </button>
-                    <button onclick="openCarModal('${safeId}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
-                        แก้ไข
+                    <button type="button" onclick="openCarModal('${safeId}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
+                        ${t('admin.btn_edit')}
                     </button>
-                    <button onclick="removeCarRow('${safeId}')" class="bg-red-950 hover:bg-red-800 text-red-300 border border-red-800 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
-                        ลบ
+                    <button type="button" onclick="removeCarRow('${safeId}')" class="bg-red-950 hover:bg-red-800 text-red-300 border border-red-800 text-xs px-2.5 py-1.5 rounded-lg transition-colors">
+                        ${t('admin.btn_delete')}
                     </button>
                 </td>
             </tr>
@@ -585,6 +585,14 @@ async function removeCarRow(carId) {
         showToast(err.message || 'ไม่สามารถลบข้อมูลรถได้', 'error');
     }
 }
+
+window.addEventListener('kt:langchange', () => {
+    if (currentAuth) {
+        populateCarSelects();
+        renderAdminBookings();
+        renderAdminCars();
+    }
+});
 
 window.addEventListener('DOMContentLoaded', async () => {
     updateModeBanner();
