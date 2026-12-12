@@ -383,23 +383,29 @@ function updateCarImagePreview(src, statusText = '') {
     const placeholder = document.getElementById('car-image-placeholder');
     const statusEl = document.getElementById('car-image-status');
 
-    if (src) {
-        img.src = src;
-        img.classList.remove('hidden');
-        placeholder.classList.add('hidden');
-    } else {
-        img.src = '';
-        img.classList.add('hidden');
-        placeholder.classList.remove('hidden');
+    if (img && placeholder) {
+        if (src) {
+            img.src = src;
+            img.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+        } else {
+            img.src = '';
+            img.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+        }
     }
-    statusEl.textContent = statusText;
+    if (statusEl) {
+        statusEl.textContent = statusText;
+    }
 }
 
 function handleCarImageUrlInput() {
-    const url = document.getElementById('car-form-image').value.trim();
+    const urlInput = document.getElementById('car-form-image');
+    const fileInput = document.getElementById('car-form-image-file');
+    const url = urlInput ? urlInput.value.trim() : '';
     if (url) {
         uploadedCarImageData = '';
-        document.getElementById('car-form-image-file').value = '';
+        if (fileInput) fileInput.value = '';
         updateCarImagePreview(url, 'ใช้รูปจาก URL');
     } else if (uploadedCarImageData) {
         updateCarImagePreview(uploadedCarImageData, 'ใช้รูปที่อัปโหลดไว้');
@@ -410,8 +416,10 @@ function handleCarImageUrlInput() {
 
 function clearCarImage() {
     uploadedCarImageData = '';
-    document.getElementById('car-form-image').value = '';
-    document.getElementById('car-form-image-file').value = '';
+    const urlInput = document.getElementById('car-form-image');
+    const fileInput = document.getElementById('car-form-image-file');
+    if (urlInput) urlInput.value = '';
+    if (fileInput) fileInput.value = '';
     updateCarImagePreview('', 'ลบรูปภาพแล้ว (จะใช้รูปเริ่มต้นหากไม่ใส่รูปใหม่)');
 }
 
@@ -494,9 +502,10 @@ function openCarModal(carId = '') {
     document.getElementById('car-form-plate').value = car ? car.plate_number : '';
     document.getElementById('car-form-price').value = car ? car.price_per_day : '';
     document.getElementById('car-form-status').value = car ? car.status : 'พร้อมให้เช่า';
-    document.getElementById('car-form-image-file').value = '';
+    const fileInput = document.getElementById('car-form-image-file');
+    if (fileInput) fileInput.value = '';
 
-    const existingImg = car ? (car.image_url || '') : '';
+    const existingImg = car ? String(car.image_url || '') : '';
     if (existingImg.startsWith('data:image/')) {
         uploadedCarImageData = existingImg;
         document.getElementById('car-form-image').value = '';
