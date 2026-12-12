@@ -376,6 +376,112 @@ function renderAdminCars() {
     }).join('');
 }
 
+let uploadedCarImageData = '';
+
+function updateCarImagePreview(src, statusText = '') {
+    const img = document.getElementById('car-image-preview');
+    const placeholder = document.getElementById('car-image-placeholder');
+    const statusEl = document.getElementById('car-image-status');
+
+    if (src) {
+        img.src = src;
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+    } else {
+        img.src = '';
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+    }
+    statusEl.textContent = statusText;
+}
+
+function handleCarImageUrlInput() {
+    const url = document.getElementById('car-form-image').value.trim();
+    if (url) {
+        uploadedCarImageData = '';
+        document.getElementById('car-form-image-file').value = '';
+        updateCarImagePreview(url, 'ใช้รูปจาก URL');
+    } else if (uploadedCarImageData) {
+        updateCarImagePreview(uploadedCarImageData, 'ใช้รูปที่อัปโหลดไว้');
+    } else {
+        updateCarImagePreview('', '');
+    }
+}
+
+function clearCarImage() {
+    uploadedCarImageData = '';
+    document.getElementById('car-form-image').value = '';
+    document.getElementById('car-form-image-file').value = '';
+    updateCarImagePreview('', 'ลบรูปภาพแล้ว (จะใช้รูปเริ่มต้นหากไม่ใส่รูปใหม่)');
+}
+
+/**
+ * ย่อและบีบอัดรูปภาพให้ขนาดต่ำกว่าขีดจำกัดเซลล์ของ Google Sheets (50,000 ตัวอักษร)
+ * @param {File} file
+ * @returns {Promise<string>}
+ */
+function compressImageForSheets(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('ไฟล์ที่เลือกไม่ใช่รูปภาพที่รองรับ'));
+            img.onload = () => {
+                const maxWidths = [640, 520, 420, 340];
+                const qualities = [0.75, 0.65, 0.55, 0.45, 0.35];
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                for (const maxW of maxWidths) {
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    for (const q of qualities) {
+                        const dataUrl = canvas.toDataURL('image/jpeg', q);
+                        if (dataUrl.length <= 45000) {
+                            resolve(dataUrl);
+                            return;
+                        }
+                    }
+                }
+                reject(new Error('รูปภาพมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่เล็กลง'));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+async function handleCarImageFileChange(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น (.jpg, .png, .webp)', 'error');
+        event.target.value = '';
+        return;
+    }
+
+    const statusEl = document.getElementById('car-image-status');
+    statusEl.textContent = 'กำลังย่อและบีบอัดรูปภาพ...';
+
+    try {
+        const dataUrl = await compressImageForSheets(file);
+        uploadedCarImageData = dataUrl;
+        document.getElementById('car-form-image').value = '';
+        const sizeKb = Math.round((dataUrl.length * 3) / 4 / 1024);
+        updateCarImagePreview(dataUrl, `อัปโหลดรูปพร้อมบันทึกแล้ว (ขนาด ~${sizeKb} KB)`);
+    } catch (err) {
+        showToast(err.message || 'ไม่สามารถประมวลผลรูปภาพได้', 'error');
+        statusEl.textContent = '';
+        event.target.value = '';
+    }
+}
+
 function openCarModal(carId = '') {
     const car = carId ? adminCars.find(c => c.car_id === carId) : null;
     document.getElementById('car-modal-title').innerHTML = car
@@ -387,8 +493,19 @@ function openCarModal(carId = '') {
     document.getElementById('car-form-model').value = car ? car.model_name : '';
     document.getElementById('car-form-plate').value = car ? car.plate_number : '';
     document.getElementById('car-form-price').value = car ? car.price_per_day : '';
-    document.getElementById('car-form-image').value = car ? car.image_url : '';
     document.getElementById('car-form-status').value = car ? car.status : 'พร้อมให้เช่า';
+    document.getElementById('car-form-image-file').value = '';
+
+    const existingImg = car ? (car.image_url || '') : '';
+    if (existingImg.startsWith('data:image/')) {
+        uploadedCarImageData = existingImg;
+        document.getElementById('car-form-image').value = '';
+        updateCarImagePreview(existingImg, 'ใช้รูปที่อัปโหลดไว้แล้ว (เลือกรูปใหม่หรือวาง URL เพื่อเปลี่ยน)');
+    } else {
+        uploadedCarImageData = '';
+        document.getElementById('car-form-image').value = existingImg;
+        updateCarImagePreview(existingImg, existingImg ? 'ใช้รูปจาก URL ปัจจุบัน' : '');
+    }
 
     document.getElementById('car-modal').classList.remove('hidden');
 }
@@ -401,6 +518,7 @@ async function submitCarForm(event) {
     event.preventDefault();
     const btn = document.getElementById('btn-submit-car');
     const orig = btn.innerHTML;
+    const typedUrl = document.getElementById('car-form-image').value.trim();
 
     const car = {
         car_id: document.getElementById('car-form-id').value.trim(),
@@ -408,7 +526,7 @@ async function submitCarForm(event) {
         model_name: document.getElementById('car-form-model').value.trim(),
         plate_number: document.getElementById('car-form-plate').value.trim(),
         price_per_day: Number(document.getElementById('car-form-price').value),
-        image_url: document.getElementById('car-form-image').value.trim(),
+        image_url: typedUrl || uploadedCarImageData,
         status: document.getElementById('car-form-status').value
     };
 

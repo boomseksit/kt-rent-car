@@ -277,8 +277,8 @@
     <!-- Modal: เพิ่ม / แก้ไขข้อมูลรถ (CRUD Cars) -->
     <!-- ========================================== -->
     <div id="car-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden text-slate-100">
-            <div class="px-5 py-4 bg-gradient-to-r from-red-950 to-slate-900 border-b border-amber-400/30 flex items-center justify-between">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl text-slate-100">
+            <div class="px-5 py-4 bg-gradient-to-r from-red-950 to-slate-900 border-b border-amber-400/30 flex items-center justify-between sticky top-0 z-10">
                 <h3 id="car-modal-title" class="font-bold text-base sm:text-lg text-amber-300 flex items-center gap-2">
                     <i class="fa-solid fa-car"></i> เพิ่มรถคันใหม่
                 </h3>
@@ -320,9 +320,32 @@
                     </div>
                 </div>
 
-                <div>
-                    <label for="car-form-image" class="block text-xs font-medium text-slate-300 mb-1">ลิงก์รูปรถ (URL หรือ assets/images/...)</label>
-                    <input type="text" id="car-form-image" placeholder="https://... หรือ assets/images/car.jpg" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                <div class="space-y-2">
+                    <label class="block text-xs font-medium text-slate-300">รูปภาพรถ</label>
+
+                    <!-- กล่องแสดงตัวอย่างรูปรถ -->
+                    <div class="relative w-full h-36 rounded-xl overflow-hidden border border-slate-700 bg-slate-950 flex items-center justify-center">
+                        <img id="car-image-preview" src="" alt="ตัวอย่างรูปรถ" class="hidden w-full h-full object-cover">
+                        <div id="car-image-placeholder" class="text-center text-slate-500 text-xs px-4">
+                            <i class="fa-regular fa-image text-2xl mb-1 block"></i>
+                            ยังไม่มีรูปภาพ (เลือกอัปโหลดจากเครื่อง หรือวาง URL)
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มอัปโหลดรูปจากเครื่อง/มือถือ -->
+                    <div class="flex items-center gap-2">
+                        <input type="file" id="car-form-image-file" accept="image/*" onchange="handleCarImageFileChange(event)" class="hidden">
+                        <button type="button" onclick="document.getElementById('car-form-image-file').click()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 text-xs font-semibold py-2 px-3 rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-upload"></i> เลือกรูปจากเครื่อง / มือถือ
+                        </button>
+                        <button type="button" onclick="clearCarImage()" class="bg-slate-950 hover:bg-red-950 text-slate-300 hover:text-red-300 border border-slate-700 text-xs py-2 px-3 rounded-xl transition-colors">
+                            ลบรูป
+                        </button>
+                    </div>
+                    <p id="car-image-status" class="text-[11px] text-slate-400"></p>
+
+                    <!-- หรือวาง URL รูปภาพ -->
+                    <input type="text" id="car-form-image" oninput="handleCarImageUrlInput()" placeholder="หรือวางลิงก์รูปรถ (https://... หรือ assets/images/...)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-400">
                 </div>
 
                 <button id="btn-submit-car" type="submit" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
