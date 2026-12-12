@@ -7,7 +7,7 @@ const APP_CONFIG = {
      * วาง Web App URL ที่ได้จากการ Deploy Google Apps Script (ลงท้ายด้วย /exec)
      * หากเว้นว่างไว้ ('') ระบบจะทำงานในโหมดทดสอบ (Demo) โดยเก็บข้อมูลลง localStorage ในเครื่องนี้แทน
      */
-    APPS_SCRIPT_URL: '',
+    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwMS6SHUs80-4hkgzdHMrr6bCVm6o_Jdoi7QAaMhkjkPhGcK8h9QtSw1V203xCghfoB/exec',
 
     /**
      * รหัส PIN เริ่มต้นสำหรับโหมดทดสอบ (เมื่อยังไม่ได้เชื่อม Google Apps Script)
