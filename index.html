@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KT Rent Car - ระบบเช็กคิวและจองรถเช่าออนไลน์</title>
+    <link rel="icon" type="image/jpeg" href="assets/images/logo.jpg">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
@@ -19,8 +20,8 @@
     <nav class="bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 border-b border-amber-500/30 shadow-lg">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 shrink-0 bg-gradient-to-br from-red-600 to-amber-500 rounded-xl flex items-center justify-center text-white shadow-md shadow-red-900/50 border border-amber-300/40">
-                    <i class="fa-solid fa-car-side text-lg"></i>
+                <div class="h-11 sm:h-12 shrink-0 bg-black rounded-xl border border-amber-400/50 px-1.5 py-0.5 flex items-center justify-center shadow-md shadow-red-900/50 overflow-hidden">
+                    <img src="assets/images/logo.jpg" alt="KT Rent Car Logo" class="h-full w-auto object-contain">
                 </div>
                 <div class="truncate">
                     <h1 class="font-display font-extrabold text-lg sm:text-xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-200 leading-none">
@@ -66,6 +67,31 @@
             <div id="car-selector-tabs" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
                 <!-- ปุ่มรถจะถูกสร้างด้วย JavaScript -->
             </div>
+
+            <!-- 2. เลือกรูปแบบการเช่า (รายวัน / รายอาทิตย์ / รายเดือน) -->
+            <div class="mt-4 pt-3.5 border-t border-slate-800">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                    <span class="text-sm font-semibold text-amber-400 flex items-center gap-2">
+                        <i class="fa-regular fa-clock"></i>
+                        <span data-i18n="customer.select_mode_title">2. เลือกรูปแบบการเช่า:</span>
+                    </span>
+                    <span id="rental-mode-hint" data-i18n="customer.mode_hint_daily" class="text-xs text-slate-400">คลิกวันรับรถและวันคืนรถได้อิสระ (กี่วันก็ได้)</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-mode-daily" type="button" onclick="setRentalMode('daily')" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border bg-gradient-to-r from-red-600 to-red-700 text-white border-amber-400/70 shadow-md flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+                        <i class="fa-solid fa-calendar-day"></i>
+                        <span data-i18n="customer.mode_daily">รายวัน</span>
+                    </button>
+                    <button id="btn-mode-weekly" type="button" onclick="setRentalMode('weekly')" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400/50 hover:text-white flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+                        <i class="fa-solid fa-calendar-week text-amber-400"></i>
+                        <span data-i18n="customer.mode_weekly">รายอาทิตย์ (7 วัน)</span>
+                    </button>
+                    <button id="btn-mode-monthly" type="button" onclick="setRentalMode('monthly')" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400/50 hover:text-white flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+                        <i class="fa-solid fa-calendar-days text-amber-400"></i>
+                        <span data-i18n="customer.mode_monthly">รายเดือน (คุยราคา)</span>
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- การ์ดโปสเตอร์ปฏิทินตารางรถเช่า -->
@@ -92,12 +118,13 @@
                     </div>
 
                     <div class="md:col-span-6 flex flex-col items-center md:items-end justify-between text-center md:text-right">
-                        <div class="hidden md:block mb-4">
-                            <div class="font-display font-extrabold italic text-3xl lg:text-4xl text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-200 drop-shadow">
+                        <div class="hidden md:flex flex-col items-end mb-4">
+                            <img src="assets/images/logo.jpg" alt="KT Rent Car Logo" class="h-14 w-auto object-contain rounded-xl bg-black/90 px-2 py-1 border border-amber-400/40 shadow-lg mb-2">
+                            <div class="font-display font-extrabold italic text-2xl lg:text-3xl text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-amber-400 to-yellow-200 drop-shadow leading-none">
                                 KT RENT CAR
                             </div>
-                            <div class="text-xs text-amber-300 tracking-[0.2em] font-semibold">DRIVE YOUR WAY</div>
-                            <div class="flex items-center justify-end gap-3 mt-2 text-[11px] text-slate-300">
+                            <div class="text-xs text-amber-300 tracking-[0.2em] font-semibold mt-1">DRIVE YOUR WAY</div>
+                            <div class="flex items-center justify-end gap-3 mt-1.5 text-[11px] text-slate-300">
                                 <span><i class="fa-solid fa-shield-halved text-amber-400 mr-1"></i>Safe &amp; Reliable</span>
                                 <span><i class="fa-solid fa-headset text-amber-400 mr-1"></i>24/7 Support</span>
                             </div>
@@ -225,6 +252,10 @@
                         <span data-i18n="modal.date_label" class="text-slate-400">วันรับ - คืนรถ:</span>
                         <span id="modal-date-range" class="font-semibold text-amber-300">-</span>
                     </div>
+                    <div id="modal-monthly-note" class="hidden bg-amber-500/10 border border-amber-400/30 rounded-lg px-3 py-2 text-xs text-amber-200">
+                        <i class="fa-solid fa-comments-dollar text-amber-400 mr-1"></i>
+                        <span data-i18n="modal.monthly_note">เช่ารายเดือนมีราคาพิเศษ กรอกเบอร์จองคิวไว้ก่อนแล้วทางร้านจะติดต่อกลับเพื่อแจ้งราคาพิเศษครับ</span>
+                    </div>
                     <div class="border-t border-slate-800 pt-2 flex justify-between items-center">
                         <span class="text-slate-400"><span data-i18n="modal.total_label">ยอดค่าเช่ารวม</span> (<span id="modal-days">0</span> <span data-i18n="customer.bar_days_unit">วัน</span>):</span>
                         <span id="modal-total-price" class="font-bold text-lg text-emerald-400">฿0</span>
@@ -258,10 +289,10 @@
     </div>
 
     <!-- Application Scripts -->
-    <script defer src="assets/js/config.js?v=4"></script>
-    <script defer src="assets/js/i18n.js?v=4"></script>
-    <script defer src="assets/js/data.js?v=4"></script>
-    <script defer src="assets/js/api.js?v=4"></script>
-    <script defer src="assets/js/customer.js?v=4"></script>
+    <script defer src="assets/js/config.js?v=5"></script>
+    <script defer src="assets/js/i18n.js?v=5"></script>
+    <script defer src="assets/js/data.js?v=5"></script>
+    <script defer src="assets/js/api.js?v=5"></script>
+    <script defer src="assets/js/customer.js?v=5"></script>
 </body>
 </html>

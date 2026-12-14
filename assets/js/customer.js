@@ -8,7 +8,36 @@ let selectedCarId = carsList[0] ? carsList[0].car_id : '';
 let viewDate = new Date(currentYear, currentMonth, 1);
 let selectedStartDate = null;
 let selectedEndDate = null;
+let rentalMode = 'daily'; // 'daily' | 'weekly' | 'monthly'
 let isSubmitting = false;
+
+function addDaysToDateStr(dateStr, deltaDays) {
+    const d = new Date(dateStr + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + deltaDays);
+    return d.toISOString().split('T')[0];
+}
+
+function updateRentalModeUI() {
+    const activeCls = 'px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border bg-gradient-to-r from-red-600 to-red-700 text-white border-amber-400/70 shadow-md flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5';
+    const inactiveCls = 'px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400/50 hover:text-white flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5';
+
+    ['daily', 'weekly', 'monthly'].forEach(mode => {
+        const btn = document.getElementById(`btn-mode-${mode}`);
+        if (btn) btn.className = rentalMode === mode ? activeCls : inactiveCls;
+    });
+
+    const hintEl = document.getElementById('rental-mode-hint');
+    if (hintEl) {
+        hintEl.textContent = t(`customer.mode_hint_${rentalMode}`);
+    }
+}
+
+function setRentalMode(mode) {
+    if (!['daily', 'weekly', 'monthly'].includes(mode)) return;
+    rentalMode = mode;
+    updateRentalModeUI();
+    clearDateSelection();
+}
 
 // ==========================================
 // 1. โหลดข้อมูลรถและคิวจองจาก API
@@ -232,17 +261,28 @@ function hasBookingInRange(carId, startStr, endStr) {
 // 4. การเลือกวันบนตาราง & แถบยืนยันด้านล่าง
 // ==========================================
 function handleCalendarCellClick(dateStr) {
-    if (!selectedStartDate || (selectedStartDate && selectedEndDate)) {
-        selectedStartDate = dateStr;
-        selectedEndDate = null;
-    } else if (dateStr < selectedStartDate) {
-        selectedStartDate = dateStr;
-    } else {
-        if (hasBookingInRange(selectedCarId, selectedStartDate, dateStr)) {
+    if (rentalMode === 'weekly' || rentalMode === 'monthly') {
+        const spanDays = rentalMode === 'weekly' ? 6 : 29; // รวมวันเริ่มเป็น 7 หรือ 30 วัน
+        const autoEnd = addDaysToDateStr(dateStr, spanDays);
+        if (hasBookingInRange(selectedCarId, dateStr, autoEnd)) {
             showToast(t('customer.overlap_error'), 'error');
             return;
         }
-        selectedEndDate = dateStr;
+        selectedStartDate = dateStr;
+        selectedEndDate = autoEnd;
+    } else {
+        if (!selectedStartDate || (selectedStartDate && selectedEndDate)) {
+            selectedStartDate = dateStr;
+            selectedEndDate = null;
+        } else if (dateStr < selectedStartDate) {
+            selectedStartDate = dateStr;
+        } else {
+            if (hasBookingInRange(selectedCarId, selectedStartDate, dateStr)) {
+                showToast(t('customer.overlap_error'), 'error');
+                return;
+            }
+            selectedEndDate = dateStr;
+        }
     }
     renderPosterCalendar();
     updateFloatingBar();
@@ -275,7 +315,9 @@ function updateFloatingBar() {
 
     document.getElementById('bar-date-range').textContent = rangeText;
     document.getElementById('bar-days').textContent = days;
-    document.getElementById('bar-total-price').textContent = `฿${totalPrice.toLocaleString()}`;
+    document.getElementById('bar-total-price').textContent = rentalMode === 'monthly'
+        ? t('customer.monthly_price_label')
+        : `฿${totalPrice.toLocaleString()}`;
 
     bar.classList.remove('translate-y-full');
 }
@@ -296,7 +338,14 @@ function openConfirmModal() {
         ? formatThaiDateShort(selectedStartDate)
         : `${formatThaiDateShort(selectedStartDate)} ${t('modal.to')} ${formatThaiDateShort(end)}`;
     document.getElementById('modal-days').textContent = days;
-    document.getElementById('modal-total-price').textContent = `฿${(days * Number(car.price_per_day)).toLocaleString()}`;
+    document.getElementById('modal-total-price').textContent = rentalMode === 'monthly'
+        ? t('customer.monthly_price_label')
+        : `฿${(days * Number(car.price_per_day)).toLocaleString()}`;
+
+    const monthlyNote = document.getElementById('modal-monthly-note');
+    if (monthlyNote) {
+        monthlyNote.classList.toggle('hidden', rentalMode !== 'monthly');
+    }
 
     document.getElementById('confirm-modal').classList.remove('hidden');
 }
@@ -310,7 +359,11 @@ async function submitBooking(event) {
     event.preventDefault();
     if (isSubmitting || !selectedStartDate) return;
 
-    const name = document.getElementById('customer-name').value.trim();
+    const rawName = document.getElementById('customer-name').value.trim();
+    const modeTag = rentalMode === 'monthly'
+        ? ' [เช่ารายเดือน - คุยราคา]'
+        : (rentalMode === 'weekly' ? ' [เช่ารายอาทิตย์]' : '');
+    const name = rawName + modeTag;
     const phone = document.getElementById('customer-phone').value.trim();
     const end = selectedEndDate || selectedStartDate;
     const submitBtn = document.getElementById('btn-submit-booking');
@@ -348,6 +401,7 @@ async function submitBooking(event) {
 }
 
 window.addEventListener('kt:langchange', () => {
+    updateRentalModeUI();
     renderCarTabs();
     renderPosterCalendar();
     updateFloatingBar();
@@ -355,6 +409,7 @@ window.addEventListener('kt:langchange', () => {
 });
 
 window.addEventListener('DOMContentLoaded', () => {
+    updateRentalModeUI();
     renderCarTabs();
     renderPosterCalendar();
     loadPublicData(false);
